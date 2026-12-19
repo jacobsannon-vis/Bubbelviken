@@ -1,0 +1,53 @@
+/* Bubbelviken – offline-cache. Rör aldrig localStorage eller IndexedDB. */
+const CACHE_NAME = 'bubbelviken-v2';
+const PRECACHE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+
+self.addEventListener('install', event => {
+  // Väntar tills användaren väljer "Uppdatera nu" (första installationen aktiveras direkt).
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(PRECACHE)));
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME && k.indexOf('bubbelviken-') === 0).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  let url;
+  try { url = new URL(req.url); } catch (e) { return; }
+  if (url.origin !== self.location.origin) return;
+  if (!url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
+  event.respondWith(cacheFirst(req));
+});
+
+async function cacheFirst(req) {
+  const cache = await caches.open(CACHE_NAME);
+  const isNav = req.mode === 'navigate';
+  if (isNav) {
+    const page = (await cache.match('./index.html')) || (await cache.match('./')) || (await cache.match(req, { ignoreSearch: true }));
+    if (page) return page;
+  } else {
+    const hit = await cache.match(req, { ignoreSearch: true });
+    if (hit) return hit;
+  }
+  try {
+    const res = await fetch(req);
+    if (res && res.ok && res.type === 'basic') {
+      try { await cache.put(isNav ? './index.html' : req, res.clone()); } catch (e) {}
+    }
+    return res;
+  } catch (e) {
+    const page = (await cache.match('./index.html')) || (await cache.match('./'));
+    if (isNav && page) return page;
+    return new Response('Offline', { status: 503, statusText: 'Offline' });
+  }
+}

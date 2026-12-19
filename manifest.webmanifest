@@ -1,0 +1,17 @@
+{
+  "name": "Bubbelviken",
+  "short_name": "Bubbelviken",
+  "lang": "sv",
+  "description": "Matcha pärlor och snäckor, tjäna mynt och inred ditt eget akvarium.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a5589",
+  "theme_color": "#1687c2",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
