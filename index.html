@@ -149,7 +149,10 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .sdk-cell.bt{border-top:3px solid #0a4f7a}
 .sdk-pad{display:flex;justify-content:center;gap:8px;padding:6px 4px}
 .sdk-pad button{width:60px;height:58px;border-radius:16px;background:linear-gradient(180deg,#ffffff,#d7ecf8);color:#0b3550;font-size:30px;font-weight:900;box-shadow:0 4px 0 #7fa9c4}
-.sdk-pad button:active{transform:translateY(2px);box-shadow:0 2px 0 #7fa9c4}
+.sdk-pad button{touch-action:manipulation}
+.sdk-cell{touch-action:manipulation}
+.sdk-pad button:active,.sdk-pad button.pressed{box-shadow:0 1px 0 #7fa9c4;background:linear-gradient(180deg,#e6f3fb,#bcdcef)}
+.sdk-pad button.erase:active,.sdk-pad button.erase.pressed{box-shadow:0 1px 0 #b5564a;background:linear-gradient(180deg,#f7b9ae,#e07f70)}
 .sdk-pad button.erase{font-size:15px;background:linear-gradient(180deg,#ffd0c8,#f29a8c);color:#5a1a12;box-shadow:0 4px 0 #b5564a}
 .sdk-actions{display:flex;justify-content:center;gap:10px;padding:6px 4px 2px}
 .sdk-msg{min-height:26px;text-align:center;font-weight:800;font-size:16px;padding:2px 8px 4px;text-shadow:0 1px 2px rgba(0,0,0,.35)}
@@ -229,8 +232,10 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   #sudoku .topbar{grid-area:top;min-height:44px;width:100%}
   #sudoku .sdk-wrap{grid-column:1;grid-row:2 / 6;width:100%;height:100%;min-width:0;min-height:0;align-self:stretch}
   #sudoku .sdk-info{grid-area:info;align-self:end;margin:4px 4px 2px}
-  #sudoku .sdk-pad{grid-area:pad;flex-wrap:wrap}
-  #sudoku .sdk-pad button{width:56px;height:52px}
+  #sudoku.screen.active{padding-right:max(16px, env(safe-area-inset-right))}
+  #sudoku .sdk-pad{grid-area:pad;display:grid;grid-template-columns:repeat(3,64px);gap:10px;justify-content:center;padding:4px}
+  #sudoku .sdk-pad button{width:64px;height:60px}
+  #sudoku .sdk-pad button.erase{grid-column:span 2;width:100%}
   #sudoku .sdk-actions{grid-area:actions;flex-wrap:wrap}
   #sudoku .sdk-msg{grid-area:msg;align-self:start}
 
@@ -272,6 +277,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   #app.land-game #installPill, #app.land-akvarium #installPill{left:calc(env(safe-area-inset-left) + 10px);right:auto}
   #app.land-game #installPill{bottom:auto;top:calc(env(safe-area-inset-top) + 8px)}
 }
+#app.land-sudoku #installPill.show{display:none}
 </style>
 </head>
 <body>
@@ -1492,8 +1498,18 @@ $('#sdkGrid').addEventListener('pointerdown', e => {
   e.preventDefault(); audio();
   sdkSel = +c.dataset.i; sdkRender();
 });
+let sdkPadLast = 0;
+$('#sdkPad').addEventListener('pointerdown', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  if(e.pointerType === 'mouse' && e.button !== 0) return;
+  e.preventDefault(); sdkPadLast = Date.now();
+  b.classList.add('pressed'); setTimeout(() => b.classList.remove('pressed'), 120);
+  audio(); sdkEnter(+b.dataset.n);
+});
 $('#sdkPad').addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
+  if(e.detail !== 0 && Date.now() - sdkPadLast < 800) return; // redan hanterat av pointerdown
+  if(e.detail !== 0 && sdkPadLast) return;
   audio(); sdkEnter(+b.dataset.n);
 });
 $('#sdkNew').addEventListener('click', () => { sdkNew(); sdkRender(); sdkMessage('Här är ett nytt sudoku.', false); });
@@ -1746,7 +1762,7 @@ idbOpen().then(async db => {
 }).catch(()=>{});
 
 /* ---------------- PWA: offline, installera, uppdateringar, framstegsfil ---------------- */
-const APP_VERSION = 'v2.3';
+const APP_VERSION = 'v2.4';
 let swReg = null;
 let deferredInstallPrompt = null;
 
@@ -1853,9 +1869,9 @@ $('#updateLater').addEventListener('click', hideUpdateBar);
 function updateOfflineStatus(){
   const el = $('#pwaOffline'); if(!el) return;
   if(!('serviceWorker' in navigator) || !('caches' in window)){ el.textContent = 'Offline: stöds inte i den här webbläsaren'; return; }
-  caches.has('bubbelviken-v2.3').then(async has => {
+  caches.has('bubbelviken-v2.4').then(async has => {
     let ready = false;
-    if(has){ const c = await caches.open('bubbelviken-v2.3'); ready = !!((await c.match('./index.html')) || (await c.match('./'))); }
+    if(has){ const c = await caches.open('bubbelviken-v2.4'); ready = !!((await c.match('./index.html')) || (await c.match('./'))); }
     const controlled = !!navigator.serviceWorker.controller;
     el.textContent = ready && controlled ? 'Offline: redo – spelet fungerar utan internet' : (ready ? 'Offline: sparat, aktiveras vid nästa start' : 'Offline: förbereds…');
   }).catch(() => { el.textContent = 'Offline: okänd status'; });
