@@ -169,6 +169,109 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .inst-steps li{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #9cc6e0;border-radius:14px;padding:10px 12px;margin:8px 0;font-weight:700;font-size:15px}
 .inst-steps .num{flex:none;width:28px;height:28px;border-radius:50%;background:#1e86d8;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900}
 .pwa-info{font-size:13px;color:#3d6b88;margin-top:10px;line-height:1.4}
+
+/* ---------- Liggande läge (Fishdom-stil) v2.1 ---------- */
+@media (orientation: landscape) {
+  .screen{padding-left:calc(env(safe-area-inset-left) + 10px);padding-right:calc(env(safe-area-inset-right) + 10px)}
+  #game{padding-left:calc(env(safe-area-inset-left) + 6px);padding-right:calc(env(safe-area-inset-right) + 6px)}
+  .aq-top{padding-left:calc(env(safe-area-inset-left) + 12px);padding-right:calc(env(safe-area-inset-right) + 12px)}
+  .modal-bg{padding:12px calc(env(safe-area-inset-right) + 16px) 12px calc(env(safe-area-inset-left) + 16px)}
+  .modal{max-height:calc(100dvh - 24px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+  #updateBar{left:calc(env(safe-area-inset-left) + 12px);right:calc(env(safe-area-inset-right) + 12px);max-width:560px;margin:0 auto}
+  #installPill{right:calc(env(safe-area-inset-right) + 10px)}
+  .toast{bottom:calc(env(safe-area-inset-bottom) + 24px)}
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  /* Startskärm: fisk + titel till vänster, knappar till höger */
+  #home.screen.active{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto;grid-template-areas:"top top" "logo actions" "logo stats";align-items:center;justify-items:center;column-gap:10px}
+  #home .topbar{grid-area:top}
+  #home .logo-wrap{grid-area:logo;margin-top:0}
+  #home .logo-fish{width:130px;height:96px}
+  #home > div:not(.topbar):not(.logo-wrap){grid-area:actions / actions / stats / stats;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%}
+  #home .home-actions{margin-bottom:10px;gap:10px}
+  #home .home-stats{margin-bottom:0}
+
+  /* Banval: fler kolumner */
+  .lvl-grid{grid-template-columns:repeat(8,1fr);gap:12px 8px;padding:10px 6px}
+  .lvl{width:60px;height:60px;font-size:22px}
+
+  /* Match-3: HUD till vänster, brädet i mitten, knappar till höger */
+  #game.screen.active{display:grid;grid-template-columns:minmax(128px,19%) minmax(0,1fr) minmax(112px,17%);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"hud board top" "hud board bottom";column-gap:10px;row-gap:6px;padding-top:calc(env(safe-area-inset-top) + 6px);padding-bottom:calc(env(safe-area-inset-bottom) + 6px)}
+  #game .topbar{grid-area:top;display:grid;grid-template-columns:1fr 1fr;grid-template-areas:'back set' 'coins coins';gap:8px 6px;justify-items:center;align-self:start;min-height:0;padding:2px 4px 0}
+  #game .topbar #btnQuit{grid-area:back}
+  #game .topbar [data-settings]{grid-area:set}
+  #game .topbar .coins{grid-area:coins;min-width:0;padding:4px 12px 4px 6px}
+  #game .hud{grid-area:hud;display:flex;flex-direction:column;gap:8px;margin:0;align-self:stretch;justify-content:center;min-height:0}
+  #game .hud-box{flex:0 0 auto;padding:6px 6px}
+  #game .hud-moves{font-size:34px}
+  #game .goals{flex-direction:column;gap:4px}
+  #game .goal{flex-direction:row;gap:6px;font-size:18px}
+  #game .goal svg{width:32px;height:32px}
+  #game .board-wrap{grid-area:board;min-height:0;min-width:0;height:100%}
+  #game .game-bottom{grid-area:bottom;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:8px;min-height:0;padding:0 2px 4px;align-self:end}
+  #game .game-bottom span{display:none}
+  #game .game-bottom .btn{width:100%}
+  #game .banner{font-size:24px}
+
+  /* Akvariet: knappar i hörnen, mitten fri */
+  .aq-bottom{justify-content:space-between;top:50%;bottom:auto;transform:translateY(-50%);align-items:center;padding:8px calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 14px);background:none;pointer-events:none}
+  .aq-bottom .btn{pointer-events:auto}
+  .aq-top{padding-top:calc(env(safe-area-inset-top) + 6px);padding-bottom:4px}
+  .aq-tip{bottom:calc(env(safe-area-inset-bottom) + 14px);left:25%;right:25%}
+
+  /* Butik: rutnät med två kolumner */
+  #shop .tabs{margin:4px 0 4px}
+  #shop .shop-list{display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:10px}
+  #shop .sudoku-bar{grid-column:1 / -1}
+
+  /* Sudoku: rutnät till vänster, siffror och knappar till höger */
+  #sudoku.screen.active{display:grid;grid-template-columns:auto minmax(250px,340px);grid-template-rows:auto auto auto auto minmax(0,1fr);grid-template-areas:"top top" "grid info" "grid pad" "grid actions" "grid msg";justify-content:center;column-gap:22px;align-items:center;padding-top:calc(env(safe-area-inset-top) + 4px);padding-bottom:calc(env(safe-area-inset-bottom) + 6px)}
+  #sudoku .topbar{grid-area:top;min-height:44px;width:100%}
+  #sudoku .sdk-wrap{grid-column:1;grid-row:2 / 6;height:100%;min-height:0;align-self:stretch}
+  #sudoku .sdk-info{grid-area:info;align-self:end;margin:4px 4px 2px}
+  #sudoku .sdk-pad{grid-area:pad;flex-wrap:wrap}
+  #sudoku .sdk-pad button{width:56px;height:52px}
+  #sudoku .sdk-actions{grid-area:actions;flex-wrap:wrap}
+  #sudoku .sdk-msg{grid-area:msg;align-self:start}
+
+  /* Dialogrutor: bredare och lägre så allt syns */
+  .modal{width:min(620px,100%);padding:10px 16px 12px;border-radius:22px}
+  .modal h2{font-size:23px;margin-bottom:4px}
+  .modal p{font-size:15px;margin:3px 0}
+  .modal .row{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:8px}
+  .modal .row > div{grid-column:1 / -1}
+  .modal .btn{min-height:38px;font-size:16px;padding:5px 14px}
+  .modal .row{gap:7px 12px}
+  .pwa-info{margin-top:6px}
+  .modal .pwa-info{font-size:12px;line-height:1.25;margin-top:4px}
+  .modal{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px}
+  .modal > *{grid-column:1 / -1}
+  .modal .pwa-info{grid-column:1;margin-top:4px}
+  .modal .pwa-info + .row{grid-column:2;margin-top:4px}
+  .modal .pwa-info + .row .btn{min-height:32px;font-size:14px;padding:4px 12px;white-space:nowrap}
+  .modal{grid-template-columns:auto 1fr}
+  .modal .pwa-info br{display:none}
+  .modal .pwa-info #pwaOffline::before{content:' · '}
+  .modal .pwa-info{white-space:nowrap}
+  .modal h2{font-size:22px}
+  .modal{padding:8px 16px 8px}
+  .modal .row{gap:6px 12px;margin-top:6px}
+  .modal .btn{min-height:36px}
+  .modal .row > div select{min-height:36px !important}
+  .modal .row > .pwa-info + .row, .modal .pwa-info ~ .row{margin-top:4px}
+  .modal .btn.small{min-height:32px}
+  .modal h2{margin-bottom:2px}
+  .modal p{margin:2px 0}
+  .modal .stars{font-size:34px}
+  .modal textarea{height:44px !important}
+  .modal .inst-steps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+  .modal .inst-steps li{margin:0}
+  #updateBar{display:none;padding:8px 14px}
+  #updateBar.show{display:flex;align-items:center;justify-content:center;gap:14px}
+  #updateBar .ub-btns{margin-top:0}
+  #app.land-game #installPill, #app.land-akvarium #installPill, #app.land-sudoku #installPill{left:calc(env(safe-area-inset-left) + 10px);right:auto}
+  #app.land-game #installPill{bottom:auto;top:calc(env(safe-area-inset-top) + 8px)}
+}
 </style>
 </head>
 <body>
@@ -1265,7 +1368,17 @@ aq.addEventListener('pointerdown', e => {
   audio();
   if(y < sandTop() + 10){ for(let k=0;k<3;k++) bits.push({x: x + (k-1)*7, y: y + k*3}); sfx.blub(); }
 });
-window.addEventListener('resize', () => { if(aqRunning){ resizeAq(); } if(G && $('#game').classList.contains('active')){ layoutBoard(); renderAll(); } });
+function relayoutAll(){
+  try{
+    if(aqRunning) resizeAq();
+    if(G && $('#game').classList.contains('active')){ layoutBoard(); renderAll(); }
+    if($('#sudoku').classList.contains('active')) sdkRender();
+  }catch(e){}
+}
+window.addEventListener('resize', relayoutAll);
+window.addEventListener('orientationchange', () => { relayoutAll(); setTimeout(relayoutAll, 150); setTimeout(relayoutAll, 450); });
+try{ if(window.visualViewport) window.visualViewport.addEventListener('resize', relayoutAll); }catch(e){}
+try{ const lmq = window.matchMedia('(orientation: landscape)'); if(lmq.addEventListener) lmq.addEventListener('change', () => { relayoutAll(); setTimeout(relayoutAll, 200); }); }catch(e){}
 
 /* ---------------- Sudoku (4x4) som låser upp köp ---------------- */
 // Regel: varje löst sudoku låser upp ETT köp i butiken. Solfenan är gratis från start och räknas inte.
@@ -1456,6 +1569,7 @@ let current = 'home';
 function show(name){
   current = name;
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === name));
+  try{ ['home','levels','game','akvarium','shop','sudoku'].forEach(n => $('#app').classList.toggle('land-' + n, n === name)); }catch(e){}
   if(name === 'akvarium'){ startAq(); showAqTip(); } else stopAq();
   if(name === 'home') renderHome();
   if(name === 'levels') renderLevels();
@@ -1630,7 +1744,7 @@ idbOpen().then(async db => {
 }).catch(()=>{});
 
 /* ---------------- PWA: offline, installera, uppdateringar, framstegsfil ---------------- */
-const APP_VERSION = 'v2.0';
+const APP_VERSION = 'v2.1';
 let swReg = null;
 let deferredInstallPrompt = null;
 
@@ -1737,9 +1851,9 @@ $('#updateLater').addEventListener('click', hideUpdateBar);
 function updateOfflineStatus(){
   const el = $('#pwaOffline'); if(!el) return;
   if(!('serviceWorker' in navigator) || !('caches' in window)){ el.textContent = 'Offline: stöds inte i den här webbläsaren'; return; }
-  caches.has('bubbelviken-v2').then(async has => {
+  caches.has('bubbelviken-v2.1').then(async has => {
     let ready = false;
-    if(has){ const c = await caches.open('bubbelviken-v2'); ready = !!((await c.match('./index.html')) || (await c.match('./'))); }
+    if(has){ const c = await caches.open('bubbelviken-v2.1'); ready = !!((await c.match('./index.html')) || (await c.match('./'))); }
     const controlled = !!navigator.serviceWorker.controller;
     el.textContent = ready && controlled ? 'Offline: redo – spelet fungerar utan internet' : (ready ? 'Offline: sparat, aktiveras vid nästa start' : 'Offline: förbereds…');
   }).catch(() => { el.textContent = 'Offline: okänd status'; });
