@@ -1,5 +1,5 @@
 /* Bubbelviken – offline-cache. Rör aldrig localStorage eller IndexedDB. */
-const CACHE_NAME = 'bubbelviken-v2.7';
+const CACHE_NAME = 'bubbelviken-v2.8';
 const PRECACHE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', event => {

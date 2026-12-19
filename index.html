@@ -294,6 +294,14 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 @keyframes spPulse{0%,100%{opacity:.82}50%{opacity:1}}
 .piece .sp-pulse,.piece .sp-glow{animation:spPulse 1.6s ease-in-out infinite}
 @media (prefers-reduced-motion: reduce){.piece .sp-pulse,.piece .sp-glow{animation:none}}
+/* v2.8: tillbaka-knappar alltid överst och lätta att träffa, utanför iPhones kantzon/Dynamic Island i liggande läge */
+.topbar, .aq-top{position:relative;z-index:20}
+.topbar .iconbtn, .aq-top .iconbtn{position:relative;z-index:21;touch-action:manipulation;min-width:44px;min-height:44px}
+.topbar .iconbtn::after, .aq-top .iconbtn::after{content:'';position:absolute;inset:-8px}
+@media (orientation: landscape) {
+  .screen{padding-left:max(12px, calc(env(safe-area-inset-left) + 10px))}
+  #sudoku.screen.active{padding-left:max(12px, calc(env(safe-area-inset-left) + 10px))}
+}
 </style>
 </head>
 <body>
@@ -1956,7 +1964,22 @@ function openSettings(){
   updateOfflineStatus();
 }
 $$('[data-settings]').forEach(b => b.addEventListener('click', openSettings));
-$$('[data-go]').forEach(b => b.addEventListener('click', () => show(b.dataset.go)));
+/* Tillbaka-/navigeringsknappar: reagera direkt på pointerup (iOS kan hoppa över click om fingret glider lite), click bara för tangentbord */
+let navLastPointer = 0;
+$$('[data-go]').forEach(b => {
+  let down = null;
+  b.style.touchAction = 'manipulation';
+  b.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+  b.addEventListener('pointerup', e => {
+    if(!down) return;
+    const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]); down = null;
+    if(moved > 14) return;
+    navLastPointer = Date.now();
+    show(b.dataset.go);
+  });
+  b.addEventListener('pointercancel', () => { down = null; });
+  b.addEventListener('click', e => { if(e.detail !== 0 && Date.now() - navLastPointer < 900) return; show(b.dataset.go); });
+});
 $('#btnPlay').addEventListener('click', () => { audio(); startLevel(Math.min(save.unlocked, LEVELS.length)-1); });
 $('#btnLevels').addEventListener('click', () => show('levels'));
 $('#btnAq').addEventListener('click', () => show('akvarium'));
@@ -2012,7 +2035,7 @@ idbOpen().then(async db => {
 }).catch(()=>{});
 
 /* ---------------- PWA: offline, installera, uppdateringar, framstegsfil ---------------- */
-const APP_VERSION = 'v2.7';
+const APP_VERSION = 'v2.8';
 let swReg = null;
 let deferredInstallPrompt = null;
 
@@ -2103,6 +2126,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
       updateOfflineStatus();
     }).catch(() => {});
   });
+  window.addEventListener('pageshow', () => { if(swReg) swReg.update().then(() => { if(swReg.waiting && navigator.serviceWorker.controller) showUpdateBar(swReg.waiting); }).catch(() => {}); });
   document.addEventListener('visibilitychange', () => {
     if(document.visibilityState !== 'visible' || !swReg) return;
     swReg.update().then(() => { if(swReg.waiting && navigator.serviceWorker.controller) showUpdateBar(swReg.waiting); }).catch(() => {});
@@ -2119,9 +2143,9 @@ $('#updateLater').addEventListener('click', hideUpdateBar);
 function updateOfflineStatus(){
   const el = $('#pwaOffline'); if(!el) return;
   if(!('serviceWorker' in navigator) || !('caches' in window)){ el.textContent = 'Offline: stöds inte i den här webbläsaren'; return; }
-  caches.has('bubbelviken-v2.7').then(async has => {
+  caches.has('bubbelviken-v2.8').then(async has => {
     let ready = false;
-    if(has){ const c = await caches.open('bubbelviken-v2.7'); ready = !!((await c.match('./index.html')) || (await c.match('./'))); }
+    if(has){ const c = await caches.open('bubbelviken-v2.8'); ready = !!((await c.match('./index.html')) || (await c.match('./'))); }
     const controlled = !!navigator.serviceWorker.controller;
     el.textContent = ready && controlled ? 'Offline: redo – spelet fungerar utan internet' : (ready ? 'Offline: sparat, aktiveras vid nästa start' : 'Offline: förbereds…');
   }).catch(() => { el.textContent = 'Offline: okänd status'; });
