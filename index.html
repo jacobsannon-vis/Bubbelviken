@@ -1188,14 +1188,50 @@ function syncSwimmers(){
   });
   swimmers.length = 0; swimmers.push(...keep);
 }
+function pickFishTarget(s, top, bot){
+  const mx = clamp(aqW * 0.12, 46, 92);
+  const spanX = Math.max(40, aqW - mx * 2);
+  const spanY = Math.max(30, bot - top);
+  const minDx = Math.min(spanX * 0.45, 130);
+  let tx = mx + Math.random() * spanX;
+  for(let k = 0; k < 5 && Math.abs(tx - s.x) < minDx; k++){
+    tx = mx + Math.random() * spanX;
+  }
+  if(Math.abs(tx - s.x) < minDx){
+    tx = s.x < aqW * 0.5 ? clamp(aqW - mx - Math.random() * spanX * 0.25, mx, aqW - mx) : clamp(mx + Math.random() * spanX * 0.25, mx, aqW - mx);
+  }
+  s.tx = tx;
+  s.ty = top + Math.random() * spanY;
+}
 function makeSwimmer(def){
-  const top = aqH*0.14, bot = sandTop() - 30;
-  return { def, x: 40 + Math.random()*(aqW-80), y: top + Math.random()*Math.max(40, bot-top), dir: Math.random()<.5?-1:1, speed: 22 + Math.random()*22, phase: Math.random()*6.28, ty: null, tx: null, size: (def.shape==='big'? 1.35 : def.shape==='slim'? 0.95 : 1) * (0.9+Math.random()*0.2), turn: 0 };
+  const top = aqH*0.15, bot = sandTop() - 32;
+  const dir = Math.random() < .5 ? -1 : 1;
+  const baseSp = def.shape==='big' ? 22 : def.shape==='slim' ? 32 : 26;
+  const speed = baseSp + Math.random() * 14;
+  const sw = {
+    def,
+    x: clamp(50 + Math.random()*Math.max(40, aqW-100), 40, Math.max(40, aqW-40)),
+    y: top + Math.random()*Math.max(40, bot-top),
+    vx: dir * speed * 0.7,
+    vy: 0,
+    dir,
+    facing: dir,
+    tilt: 0,
+    turnCd: 0,
+    speed,
+    phase: Math.random()*6.28,
+    bobPhase: Math.random()*6.28,
+    tx: null,
+    ty: null,
+    size: (def.shape==='big'? 1.35 : def.shape==='slim'? 0.95 : 1) * (0.9+Math.random()*0.2)
+  };
+  if(aqW > 0 && aqH > 0) pickFishTarget(sw, top, bot);
+  return sw;
 }
 
-function drawFish(c, def, x, y, dir, phase, size, alpha=1){
+function drawFish(c, def, x, y, dir, phase, size, alpha=1, tilt=0){
   c.save();
-  c.translate(x, y); c.scale(dir * size, size); c.globalAlpha = alpha;
+  c.translate(x, y); c.scale(dir * size, size); if(tilt) c.rotate(tilt); c.globalAlpha = alpha;
   const wag = Math.sin(phase) * 0.35;
   const L = 34, H = def.shape==='round' ? 22 : def.shape==='big' ? 24 : 16;
   // stjärtfena
@@ -1225,8 +1261,10 @@ function drawFish(c, def, x, y, dir, phase, size, alpha=1){
   c.beginPath(); c.ellipse(0, H*0.25, L*0.25, H*0.18, 0.3, 0, Math.PI*2); c.fill(); c.restore();
   c.globalAlpha = alpha;
   // öga
+  c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.ellipse(-L*0.05, -H*0.36, L*0.65, H*0.28, -0.06, 0, Math.PI*2); c.fill();
   c.fillStyle = '#fff'; c.beginPath(); c.arc(L*0.58, -H*0.25, H*0.26, 0, Math.PI*2); c.fill();
   c.fillStyle = '#14243c'; c.beginPath(); c.arc(L*0.63, -H*0.25, H*0.14, 0, Math.PI*2); c.fill();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(L*0.67, -H*0.30, H*0.055, 0, Math.PI*2); c.fill();
   // mun
   c.strokeStyle = 'rgba(80,30,10,.6)'; c.lineWidth = 1.6; c.lineCap='round';
   c.beginPath(); c.arc(L*0.86, H*0.15, H*0.18, 0.2, 1.4); c.stroke();
@@ -1310,60 +1348,239 @@ function aqDraw(ts){
   if(!aqW || !aqH) { resizeAq(); if(!aqW || !aqH) return; }
   const dt = Math.min(0.05, (ts - lastT)/1000 || 0.016); lastT = ts; aqTime += dt;
   const t = aqTime;
-  ctx.clearRect(0,0,aqW,aqH);
-  // vatten
-  const g = ctx.createLinearGradient(0,0,0,aqH);
-  g.addColorStop(0,'#5fd0f5'); g.addColorStop(0.35,'#1f95d0'); g.addColorStop(1,'#0a4f86');
-  ctx.fillStyle = g; ctx.fillRect(0,0,aqW,aqH);
-  // ljusstrålar
-  ctx.save(); ctx.globalAlpha = 0.08; ctx.fillStyle = '#fff';
-  for(let i=0;i<4;i++){ const x = aqW*(0.1 + i*0.25) + Math.sin(t*0.3+i)*12; ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x+40,0); ctx.lineTo(x+110, aqH); ctx.lineTo(x+20, aqH); ctx.closePath(); ctx.fill(); }
-  ctx.restore();
   const st = sandTop();
-  // dekorationer
-  const dl = decoLayout();
-  dl.forEach(d => drawDeco(ctx, d.id, d.x, st + 14, d.s, t));
-  // fiskar
-  const top = aqH*0.13, bot = st - 26;
-  swimmers.forEach(s => {
-    s.phase += dt * (5 + s.speed*0.08);
-    // sikta på mat
-    let target = null, bd = 1e9;
-    bits.forEach(b => { const d = Math.hypot(b.x - s.x, b.y - s.y); if(d < bd){ bd = d; target = b; } });
-    if(target && bd < 260){
-      const dx = target.x - s.x, dy = target.y - s.y;
-      s.dir = dx >= 0 ? 1 : -1;
-      const sp = s.speed * 2.2;
-      s.x += Math.cos(Math.atan2(dy,dx)) * sp * dt; s.y += Math.sin(Math.atan2(dy,dx)) * sp * dt;
-      if(bd < 22){ bits.splice(bits.indexOf(target),1); sfx.blub(); for(let k=0;k<3;k++) bubbles.push({x:s.x + s.dir*30, y:s.y-6, r:2+Math.random()*3, v:30+Math.random()*20}); }
-    } else {
-      if(s.tx == null || Math.random() < dt*0.25){ s.tx = 30 + Math.random()*(aqW-60); s.ty = top + Math.random()*Math.max(30, bot-top); }
-      const dx = s.tx - s.x;
-      if(Math.abs(dx) > 6) s.dir = dx > 0 ? 1 : -1;
-      s.x += s.dir * s.speed * dt;
-      s.y += ((s.ty - s.y) * 0.6) * dt + Math.sin(s.phase*0.5) * 4 * dt;
-    }
-    const m = 40 * s.size;
-    if(s.x < -m) s.x = aqW + m; if(s.x > aqW + m) s.x = -m;
-    s.y = clamp(s.y, top, bot);
-    drawFish(ctx, s.def, s.x, s.y, s.dir, s.phase, s.size * clamp(aqW/390, 0.85, 1.3));
-  });
-  // mat
-  bits.forEach(b => { b.y += 26*dt; b.x += Math.sin(t*3 + b.y*0.05)*8*dt; });
-  for(let i=bits.length-1;i>=0;i--) if(bits[i].y > st + 6) bits.splice(i,1);
-  ctx.fillStyle = '#c98a3a'; bits.forEach(b => { ctx.beginPath(); ctx.arc(b.x, b.y, 3.2, 0, Math.PI*2); ctx.fill(); });
-  // sand
-  ctx.fillStyle = '#e8cf96'; ctx.beginPath(); ctx.moveTo(0, st + 10);
-  for(let x=0;x<=aqW;x+=20) ctx.lineTo(x, st + Math.sin(x*0.02)*5);
+  ctx.clearRect(0,0,aqW,aqH);
+
+  // 1. Djupare vattenskikt
+  const g = ctx.createLinearGradient(0,0,0,aqH);
+  g.addColorStop(0,'#72e4ff');
+  g.addColorStop(0.14,'#38bde9');
+  g.addColorStop(0.45,'#1584c4');
+  g.addColorStop(0.78,'#0b5490');
+  g.addColorStop(1,'#073968');
+  ctx.fillStyle = g; ctx.fillRect(0,0,aqW,aqH);
+
+  // 2. Skimrande vattenyta högst upp
+  ctx.save();
+  const surfG = ctx.createLinearGradient(0,0,0,26);
+  surfG.addColorStop(0,'rgba(225,253,255,0.42)');
+  surfG.addColorStop(1,'rgba(114,228,255,0)');
+  ctx.fillStyle = surfG;
+  ctx.beginPath(); ctx.moveTo(0,0);
+  for(let x=0;x<=aqW+24;x+=24){
+    const wy = 12 + Math.sin(x*0.028 + t*1.4)*3.5 + Math.cos(x*0.017 - t*0.9)*2;
+    ctx.lineTo(x, wy);
+  }
+  ctx.lineTo(aqW,0); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(235,254,255,0.45)'; ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  for(let x=0;x<=aqW+24;x+=24){
+    const wy = 8 + Math.sin(x*0.032 + t*1.6)*2.5;
+    if(x===0) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // 3. Mjuka, långsamt drivande ljusstrålar (god-rays)
+  ctx.save();
+  for(let i=0;i<5;i++){
+    const bx = aqW*(0.06 + i*0.22) + Math.sin(t*0.22 + i*1.7)*18;
+    const topW = 28 + (i%3)*14;
+    const botW = topW * 3.1;
+    const slant = 55 + i*10;
+    const rayH = Math.min(aqH, st + 35);
+    const rg = ctx.createLinearGradient(bx, 0, bx + slant*0.6, rayH);
+    const a = 0.085 + 0.035 * Math.sin(t*0.45 + i*2.1);
+    rg.addColorStop(0, 'rgba(220,253,255,' + a.toFixed(3) + ')');
+    rg.addColorStop(0.55, 'rgba(180,242,255,' + (a*0.45).toFixed(3) + ')');
+    rg.addColorStop(1, 'rgba(160,235,255,0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath();
+    ctx.moveTo(bx, 0); ctx.lineTo(bx + topW, 0);
+    ctx.lineTo(bx + slant + botW, rayH); ctx.lineTo(bx + slant, rayH);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+
+  // 4. Bakgrundssilhuetter (avlägsen sandrygg + vajande sjögräs för djup)
+  ctx.save();
+  ctx.fillStyle = 'rgba(7,58,98,0.38)';
+  ctx.beginPath(); ctx.moveTo(0, st - 6);
+  for(let x=0;x<=aqW+24;x+=24) ctx.lineTo(x, st - 10 + Math.sin(x*0.012 + 1.1)*9 + Math.cos(x*0.024)*4);
   ctx.lineTo(aqW, aqH); ctx.lineTo(0, aqH); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = 'rgba(170,130,60,.25)';
-  for(let i=0;i<26;i++){ const x = (i*97)%aqW, y = st + 20 + ((i*53)%Math.max(10, aqH-st-24)); ctx.beginPath(); ctx.arc(x,y,1.8,0,Math.PI*2); ctx.fill(); }
-  // bubblor
-  if(Math.random() < dt*3) bubbles.push({x: Math.random()*aqW, y: aqH, r: 2+Math.random()*5, v: 25+Math.random()*35});
-  if(dl.some(d => d.id==='kista') && Math.random() < dt*1.5){ const k = dl.find(d => d.id==='kista'); bubbles.push({x: k.x + (Math.random()-.5)*20, y: st-20, r: 2+Math.random()*4, v: 30}); }
-  ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.lineWidth = 1.4;
-  for(let i=bubbles.length-1;i>=0;i--){ const b = bubbles[i]; b.y -= b.v*dt; b.x += Math.sin(t*2 + b.y*0.03)*10*dt; if(b.y < -10){ bubbles.splice(i,1); continue; } ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI*2); ctx.stroke(); }
-  if(bubbles.length > 300) bubbles.splice(0, bubbles.length - 300);
+  ctx.strokeStyle = 'rgba(12,92,126,0.34)'; ctx.lineCap = 'round';
+  const weedCount = Math.max(6, Math.round(aqW / 75));
+  for(let i=0;i<weedCount;i++){
+    const wx = aqW * ((i + 0.45) / weedCount);
+    const wh = 42 + (i*29 % 46);
+    const sway = Math.sin(t*0.95 + i*1.3) * 10;
+    ctx.lineWidth = 4.5 - (i%2);
+    ctx.beginPath();
+    ctx.moveTo(wx, st + 6);
+    ctx.quadraticCurveTo(wx + sway*0.5, st - wh*0.5, wx + sway, st - wh);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 5. Bakre sanddyn (så dekorationerna står stadigt i sanden)
+  const backSandG = ctx.createLinearGradient(0, st - 8, 0, aqH);
+  backSandG.addColorStop(0,'#d8ba7c'); backSandG.addColorStop(1,'#b5904e');
+  ctx.fillStyle = backSandG;
+  ctx.beginPath(); ctx.moveTo(0, st + 4);
+  for(let x=0;x<=aqW+20;x+=20) ctx.lineTo(x, st - 2 + Math.sin(x*0.016 + 2.2)*6);
+  ctx.lineTo(aqW, aqH); ctx.lineTo(0, aqH); ctx.closePath(); ctx.fill();
+
+  // 6. Dekorationer (planterade på sandbotten)
+  const dl = decoLayout();
+  dl.forEach(d => drawDeco(ctx, d.id, d.x, st + 12, d.s, t));
+
+  // 7. Främre sandbotten med kaustik, småsten och snäckor
+  const sandG = ctx.createLinearGradient(0, st, 0, aqH);
+  sandG.addColorStop(0,'#f5dfa9');
+  sandG.addColorStop(0.45,'#e4c786');
+  sandG.addColorStop(1,'#c69f59');
+  ctx.fillStyle = sandG;
+  ctx.beginPath(); ctx.moveTo(0, st + 12);
+  for(let x=0;x<=aqW+18;x+=18) ctx.lineTo(x, st + 6 + Math.sin(x*0.019)*5 + Math.cos(x*0.037)*2);
+  ctx.lineTo(aqW, aqH); ctx.lineTo(0, aqH); ctx.closePath(); ctx.fill();
+
+  // Mjuk ljus-kaustik som glider över sanden
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,250,220,0.22)';
+  for(let i=0;i<6;i++){
+    const cx = ((aqW * (i/6) + t * (8 + (i%3)*3)) % (aqW + 90)) - 45;
+    const cy = st + 14 + (i%3)*6 + Math.sin(t*1.1 + i)*2;
+    ctx.beginPath(); ctx.ellipse(cx, cy, 24 + (i%2)*10, 4.5, 0, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+
+  // Sandkorn och mjuka småstenar
+  const sandH = Math.max(20, aqH - st - 16);
+  for(let i=0;i<22;i++){
+    const sx = ((i*137 + 31) % Math.max(1, Math.floor(aqW)));
+    const sy = st + 16 + ((i*67) % Math.max(8, Math.floor(sandH - 6)));
+    ctx.fillStyle = i%3===0 ? 'rgba(155,118,62,.32)' : 'rgba(255,244,210,.32)';
+    ctx.beginPath(); ctx.arc(sx, sy, 1.4 + (i%2)*0.7, 0, Math.PI*2); ctx.fill();
+  }
+  const pebbleCols = ['#b8a384','#9aa39c','#c99e7e','#8e9ea8'];
+  for(let i=0;i<7;i++){
+    const px = aqW * (0.08 + i*0.14) + ((i*23)%19 - 9);
+    const py = st + 20 + ((i*37) % Math.max(10, Math.floor(sandH * 0.55)));
+    ctx.fillStyle = pebbleCols[i % pebbleCols.length];
+    ctx.beginPath(); ctx.ellipse(px, py, 6 + (i%3)*2.5, 3.5 + (i%2), (i%3-1)*0.15, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.beginPath(); ctx.ellipse(px - 1.5, py - 1, 2.5, 1.2, 0, 0, Math.PI*2); ctx.fill();
+  }
+
+  // 8. Fiskar – lugn, mjuk styrfysik utan ryckiga vändningar
+  const top = Math.max(54, aqH*0.14), bot = Math.max(top + 36, st - 28);
+  const mx = clamp(aqW * 0.10, 42, 86);
+  const sc = clamp(aqW/390, 0.85, 1.28);
+  swimmers.forEach(s => {
+    if(s.vx == null){ s.vx = (s.dir||1) * s.speed * 0.7; s.vy = 0; s.facing = s.dir||1; s.tilt = 0; s.turnCd = 0; s.bobPhase = s.phase; }
+    if(s.turnCd > 0) s.turnCd -= dt;
+
+    // Leta närmaste matsmula
+    let target = null, bd = 1e9;
+    for(let i=0;i<bits.length;i++){
+      const b = bits[i];
+      if(b.y > st + 2) continue;
+      const d = Math.hypot(b.x - s.x, b.y - s.y);
+      if(d < bd){ bd = d; target = b; }
+    }
+
+    if(target && bd < 280){
+      const dx = target.x - s.x, dy = target.y - s.y;
+      const inv = bd > 1 ? 1 / bd : 0;
+      const approach = bd < 40 ? clamp(0.45 + bd / 75, 0.45, 1) : 1;
+      const sp = s.speed * 2.1 * approach;
+      const steer = Math.min(1, dt * 4.2);
+      s.vx += (dx * inv * sp - s.vx) * steer;
+      s.vy += (dy * inv * sp - s.vy) * steer;
+      if(bd < 24){
+        const bi = bits.indexOf(target);
+        if(bi >= 0) bits.splice(bi, 1);
+        sfx.blub();
+        for(let k=0;k<3;k++) bubbles.push({x:s.x + s.dir*26, y:s.y-6, r:2+Math.random()*3, v:28+Math.random()*22, w:Math.random()*6.28});
+        pickFishTarget(s, top, bot);
+      }
+    } else {
+      if(s.tx == null || s.tx < mx*0.5 || s.tx > aqW - mx*0.5 || s.ty < top || s.ty > bot || Math.hypot(s.tx - s.x, s.ty - s.y) < 38){
+        pickFishTarget(s, top, bot);
+      }
+      const dx = s.tx - s.x, dy = s.ty - s.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const cruise = s.speed * clamp(0.55 + dist / 140, 0.6, 1.05);
+      const steer = Math.min(1, dt * 2.1);
+      s.vx += ((dx / dist) * cruise - s.vx) * steer;
+      s.vy += ((dy / dist) * cruise * 0.7 - s.vy) * steer;
+    }
+
+    // Mjuk väggbuffert så fiskarna aldrig fastnar eller studsar hårt
+    if(s.x < mx) s.vx += (mx - s.x) * 2.2 * dt;
+    else if(s.x > aqW - mx) s.vx -= (s.x - (aqW - mx)) * 2.2 * dt;
+    if(s.y < top) s.vy += (top - s.y) * 2.5 * dt;
+    else if(s.y > bot) s.vy -= (s.y - bot) * 2.5 * dt;
+
+    // Uppdatera position med lätt vertikal gungning
+    s.x = clamp(s.x + s.vx * dt, 22, Math.max(22, aqW - 22));
+    s.y = clamp(s.y + (s.vy + Math.sin(t * 1.6 + s.bobPhase) * 4.5) * dt, top - 6, bot + 6);
+
+    // Hysteres + mjuk vändning så fisken aldrig fladdrar fram och tillbaka
+    if(s.turnCd <= 0){
+      if(s.dir === 1 && s.vx < -9){ s.dir = -1; s.turnCd = 0.65; }
+      else if(s.dir === -1 && s.vx > 9){ s.dir = 1; s.turnCd = 0.65; }
+    }
+    s.facing += (s.dir - s.facing) * Math.min(1, dt * 6.5);
+    const drawDir = Math.abs(s.facing) < 0.22 ? (s.facing >= 0 ? 0.22 : -0.22) : s.facing;
+
+    // Mjuk lutning efter vertikal rörelse
+    const wantTilt = clamp(s.vy / Math.max(28, Math.abs(s.vx) + 20) * 0.30, -0.26, 0.26);
+    s.tilt += (wantTilt - s.tilt) * Math.min(1, dt * 5);
+
+    const curSp = Math.hypot(s.vx, s.vy);
+    s.phase += dt * (3.6 + curSp * 0.085);
+    drawFish(ctx, s.def, s.x, s.y, drawDir, s.phase, s.size * sc, 1, s.tilt);
+  });
+
+  // 9. Fiskmat
+  bits.forEach(b => { b.y += 24*dt; b.x += Math.sin(t*2.6 + b.y*0.05)*6*dt; });
+  for(let i=bits.length-1;i>=0;i--) if(bits[i].y > st + 6) bits.splice(i,1);
+  bits.forEach(b => {
+    ctx.fillStyle = '#c98a3a'; ctx.beginPath(); ctx.arc(b.x, b.y, 3.3, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#f2c87d'; ctx.beginPath(); ctx.arc(b.x - 1, b.y - 1, 1.2, 0, Math.PI*2); ctx.fill();
+  });
+
+  // 10. Finare stigande bubblor med glanspunkt
+  if(Math.random() < dt*2.6) bubbles.push({x: 16 + Math.random()*Math.max(10, aqW-32), y: st + 14, r: 1.8+Math.random()*4.8, v: 24+Math.random()*32, w: Math.random()*6.28});
+  if(dl.some(d => d.id==='kista') && Math.random() < dt*1.8){ const k = dl.find(d => d.id==='kista'); bubbles.push({x: k.x + (Math.random()-.5)*18, y: st-16, r: 2+Math.random()*3.8, v: 28+Math.random()*16, w: Math.random()*6.28}); }
+  for(let i=bubbles.length-1;i>=0;i--){
+    const b = bubbles[i];
+    b.y -= b.v*dt;
+    b.x += Math.sin(t*2.1 + (b.w||0) + b.y*0.03)*9*dt;
+    if(b.y < 6){ bubbles.splice(i,1); continue; }
+    ctx.fillStyle = 'rgba(215,248,255,0.16)';
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.58)'; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI*2); ctx.stroke();
+    if(b.r >= 2.5){
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.beginPath(); ctx.arc(b.x - b.r*0.32, b.y - b.r*0.32, Math.max(0.8, b.r*0.24), 0, Math.PI*2); ctx.fill();
+    }
+  }
+
+  // 11. Svaga drivande ljuspartiklar i vattnet
+  ctx.save();
+  for(let i=0;i<20;i++){
+    const mxp = ((i*113 + t*(4 + (i%4)*1.5)) % Math.max(1, aqW));
+    const myp = 24 + ((i*79 + Math.sin(t*0.6 + i)*18 + st) % Math.max(40, st - 28));
+    const ma = 0.14 + 0.12 * Math.sin(t*1.2 + i*1.9);
+    ctx.fillStyle = 'rgba(220,252,255,' + ma.toFixed(3) + ')';
+    ctx.beginPath(); ctx.arc(mxp, myp, 1.1 + (i%2)*0.7, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+
+  if(bubbles.length > 260) bubbles.splice(0, bubbles.length - 260);
   if(bits.length > 120) bits.splice(0, bits.length - 120);
 }
 function startAq(){ if(aqRunning) return; resizeAq(); syncSwimmers(); aqRunning = true; lastT = performance.now(); requestAnimationFrame(aqFrame); }
@@ -1762,7 +1979,7 @@ idbOpen().then(async db => {
 }).catch(()=>{});
 
 /* ---------------- PWA: offline, installera, uppdateringar, framstegsfil ---------------- */
-const APP_VERSION = 'v2.4';
+const APP_VERSION = 'v2.5';
 let swReg = null;
 let deferredInstallPrompt = null;
 
@@ -1869,9 +2086,9 @@ $('#updateLater').addEventListener('click', hideUpdateBar);
 function updateOfflineStatus(){
   const el = $('#pwaOffline'); if(!el) return;
   if(!('serviceWorker' in navigator) || !('caches' in window)){ el.textContent = 'Offline: stöds inte i den här webbläsaren'; return; }
-  caches.has('bubbelviken-v2.4').then(async has => {
+  caches.has('bubbelviken-v2.5').then(async has => {
     let ready = false;
-    if(has){ const c = await caches.open('bubbelviken-v2.4'); ready = !!((await c.match('./index.html')) || (await c.match('./'))); }
+    if(has){ const c = await caches.open('bubbelviken-v2.5'); ready = !!((await c.match('./index.html')) || (await c.match('./'))); }
     const controlled = !!navigator.serviceWorker.controller;
     el.textContent = ready && controlled ? 'Offline: redo – spelet fungerar utan internet' : (ready ? 'Offline: sparat, aktiveras vid nästa start' : 'Offline: förbereds…');
   }).catch(() => { el.textContent = 'Offline: okänd status'; });
@@ -1989,6 +2206,8 @@ window.__bv = {
   swap: (a,b,c,d) => trySwap(a,b,c,d),
   cellInfo: () => ({cell, rect: boardEl.getBoundingClientRect().toJSON()}),
   swimmers: () => swimmers.length,
+  swimmerStates: () => swimmers.map(s => ({ id: s.def.id, x: Math.round(s.x), y: Math.round(s.y), vx: +(s.vx||0).toFixed(1), vy: +(s.vy||0).toFixed(1), dir: s.dir, facing: +(s.facing||s.dir).toFixed(2) })),
+  bits: () => bits.length,
   encodeSave, decodeSave, errCount: () => errCount,
   sdk: () => ({ save: {credits: save.sudokuCredits, solved: save.sudokuSolved, purchases: save.purchases}, sudoku: save.sudoku, sel: sdkSel }),
   sdkCount, sdkGenerate,
