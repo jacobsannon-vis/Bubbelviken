@@ -102,15 +102,17 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .tabs{display:flex;gap:8px;justify-content:center;margin:10px 0 6px}
 .tab{padding:8px 20px;border-radius:20px;background:rgba(0,30,60,.3);font-weight:800;border:2px solid rgba(255,255,255,.3)}
 .tab.on{background:#fff;color:var(--ink)}
-.shop-list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:10px;padding:6px 4px 12px}
-.item{display:grid;grid-template-columns:84px 1fr auto;gap:10px;align-items:center;background:rgba(255,255,255,.93);color:var(--ink);border-radius:18px;padding:8px 10px;box-shadow:0 3px 0 rgba(0,40,80,.3)}
+.shop-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;padding:2px 4px 16px}
+.shop-list{display:flex;flex-direction:column;gap:10px}
+.item{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:10px;align-items:center;background:rgba(255,255,255,.94);color:var(--ink);border-radius:18px;padding:8px 10px;box-shadow:0 3px 0 rgba(0,40,80,.3)}
 .item .pic{width:84px;height:64px;display:flex;align-items:center;justify-content:center}
 .item .pic svg,.item .pic canvas{max-width:84px;max-height:64px}
-.item .nm{font-weight:900;font-size:17px}
-.item .ds{font-size:13px;opacity:.75}
-.item .act{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:104px}
+.item .nm{font-weight:900;font-size:17px;line-height:1.15}
+.item .ds{font-size:13px;opacity:.78;line-height:1.25}
+.item .act{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:112px}
 .item .price{display:flex;align-items:center;justify-content:center;gap:4px;font-weight:900}
-.item .btn{min-height:38px;font-size:15px;padding:4px 10px}
+.item .btn{min-height:36px;font-size:14px;padding:4px 10px;white-space:nowrap}
+.item .need{font-size:11px;font-weight:800;color:#9b4514;text-align:center;line-height:1.15}
 .item.locked{opacity:.7}
 
 /* Modal */
@@ -132,9 +134,10 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 
 /* Sudoku */
 #btnShuffle{white-space:nowrap;flex:none}
-.sudoku-bar{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.93);color:var(--ink);border-radius:16px;padding:8px 10px;margin:2px 4px 6px;box-shadow:0 3px 0 rgba(0,40,80,.3)}
-.sudoku-bar .txt{flex:1;font-size:14px;font-weight:700;line-height:1.25}
-.sudoku-bar .txt b{font-size:15px}
+.sudoku-bar{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.95);color:var(--ink);border-radius:16px;padding:9px 12px;margin:0;box-shadow:0 3px 0 rgba(0,40,80,.3)}
+.sudoku-bar .txt{flex:1;min-width:0;font-size:13.5px;font-weight:600;line-height:1.3}
+.sudoku-bar .txt b{font-size:14.5px;font-weight:900}
+.sudoku-bar .sb-stat{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:3px;font-weight:800;font-size:13.5px;color:#0c4d7a}
 .sudoku-bar .btn{flex:none}
 .sdk-info{text-align:center;font-weight:700;font-size:15px;margin:6px 8px 4px;text-shadow:0 1px 2px rgba(0,0,0,.35);line-height:1.3}
 .sdk-wrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
@@ -222,10 +225,20 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   .aq-top{padding-top:calc(env(safe-area-inset-top) + 6px);padding-bottom:4px}
   .aq-tip{bottom:calc(env(safe-area-inset-bottom) + 14px);left:25%;right:25%}
 
-  /* Butik: rutnät med två kolumner */
-  #shop .tabs{margin:4px 0 4px}
-  #shop .shop-list{display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:10px}
-  #shop .sudoku-bar{grid-column:1 / -1}
+  /* Butik: kompakt topp + två kolumner som scrollar ihop med infon */
+  #shop .topbar{min-height:40px}
+  #shop .tabs{margin:2px 0 4px}
+  #shop .tab{padding:5px 16px;font-size:14px}
+  #shop .sudoku-bar{padding:7px 11px}
+  #shop .sudoku-bar .txt{font-size:13px}
+  #shop .shop-list{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start;gap:9px}
+  #shop .item{grid-template-columns:68px minmax(0,1fr) auto;gap:8px;padding:7px 9px}
+  #shop .item .pic{width:68px;height:54px}
+  #shop .item .pic svg,#shop .item .pic canvas{max-width:68px;max-height:54px}
+  #shop .item .nm{font-size:15.5px}
+  #shop .item .ds{font-size:12px}
+  #shop .item .act{min-width:104px}
+  #shop .item .btn{min-height:34px;font-size:13px;padding:4px 8px}
 
   /* Sudoku: rutnät till vänster, siffror och knappar till höger */
   #sudoku.screen.active{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,340px);grid-template-rows:auto auto auto auto minmax(0,1fr);grid-template-areas:"top top" "grid info" "grid pad" "grid actions" "grid msg";column-gap:16px;align-items:center;padding-top:calc(env(safe-area-inset-top) + 4px);padding-bottom:calc(env(safe-area-inset-bottom) + 6px)}
@@ -277,7 +290,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   #app.land-game #installPill, #app.land-akvarium #installPill{left:calc(env(safe-area-inset-left) + 10px);right:auto}
   #app.land-game #installPill{bottom:auto;top:calc(env(safe-area-inset-top) + 8px)}
 }
-#app.land-sudoku #installPill.show{display:none}
+#app.land-sudoku #installPill.show, #app.land-akvarium #installPill.show{display:none}
 </style>
 </head>
 <body>
@@ -341,8 +354,10 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   <section class="screen" id="shop">
     <div class="topbar"><button class="iconbtn" data-go="akvarium" aria-label="Till akvariet">←</button><span class="lvl-head">Butik</span><span class="coins"><span class="coin"></span><span data-coins>0</span></span></div>
     <div class="tabs"><button class="tab on" data-tab="fish">Fiskar</button><button class="tab" data-tab="deco">Dekorationer</button></div>
-    <div class="sudoku-bar" id="shopSudokuBar"></div>
-    <div class="shop-list" id="shopList"></div>
+    <div class="shop-scroll" id="shopScroll">
+      <div class="sudoku-bar" id="shopSudokuBar"></div>
+      <div class="shop-list" id="shopList"></div>
+    </div>
   </section>
 
   <!-- SUDOKU -->
@@ -1755,7 +1770,10 @@ function renderShop(){
   sdkEnsure();
   $$('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === shopTab));
   const bar = $('#shopSudokuBar');
-  bar.innerHTML = '<div class="txt"><b>Sudoku låser upp köp</b><br>Varje löst sudoku ger ett köp. Olåsta köp: <b>' + save.sudokuCredits + '</b>' + (save.sudokuCredits ? '' : '<br>Lös ett sudoku för att få köpa.') + '</div><button class="btn small blue" id="btnSudoku">' + (save.sudoku && save.sudoku.grid.some((v,i)=>!save.sudoku.puzzle[i] && v) ? 'Fortsätt sudoku' : 'Lös sudoku') + '</button>';
+  const cred = save.sudokuCredits || 0;
+  const credTxt = cred === 1 ? '1 olåst köp' : cred + ' olåsta köp';
+  const hasWip = save.sudoku && save.sudoku.grid.some((v,i)=>!save.sudoku.puzzle[i] && v);
+  bar.innerHTML = '<div class="txt"><b>Så funkar köp:</b> Varje sak kostar <b>mynt</b> (från banorna) <b>+ 1 olåst köp</b> (från sudoku).<div class="sb-stat"><span>Du har: <span class="coin sm"></span> ' + save.coins + ' mynt</span><span>·</span><span>' + (cred > 0 ? '🔓 ' : '🔒 ') + credTxt + '</span></div></div><button class="btn small blue" id="btnSudoku">' + (hasWip ? 'Fortsätt sudoku' : 'Lös sudoku') + '</button>';
   const list = $('#shopList'); list.innerHTML = '';
   const items = shopTab === 'fish' ? FISH : DECO;
   items.forEach(it => {
@@ -1766,15 +1784,17 @@ function renderShop(){
     const info = document.createElement('div');
     info.innerHTML = '<div class="nm">' + it.name + '</div><div class="ds">' + it.desc + '</div>' + (owned ? '<div class="ds" style="color:#2a8a2a;font-weight:800">I akvariet: ' + owned + '</div>' : '');
     const act = document.createElement('div'); act.className = 'act';
+    const lack = Math.max(0, it.price - save.coins);
     if(it.price === 0 && shopTab === 'fish'){
       act.innerHTML = '<div class="price">Din från start</div>';
     } else if(owned >= MAX_PER_KIND){
       act.innerHTML = '<div class="price">Max ' + MAX_PER_KIND + ' st</div>';
-    } else if(save.sudokuCredits <= 0){
-      act.innerHTML = '<div class="price"><span class="coin sm"></span>' + it.price + '</div><button class="btn blue" data-locked="' + it.id + '">🔒 Lös sudoku</button>';
+    } else if(cred <= 0){
+      act.innerHTML = '<div class="price"><span class="coin sm"></span>' + it.price + '</div><button class="btn blue" data-locked="' + it.id + '">🔒 Lös 1 sudoku</button>' + (lack > 0 ? '<div class="need">Saknar ' + lack + ' mynt</div>' : '');
+    } else if(lack > 0){
+      act.innerHTML = '<div class="price"><span class="coin sm"></span>' + it.price + '</div><button class="btn gray" data-buy="' + it.id + '" disabled>Saknar ' + lack + ' mynt</button>';
     } else {
-      const can = save.coins >= it.price;
-      act.innerHTML = '<div class="price"><span class="coin sm"></span>' + it.price + '</div><button class="btn' + (can ? '' : ' gray') + '" data-buy="' + it.id + '"' + (can ? '' : ' disabled') + '>' + (owned ? 'Köp en till' : 'Köp') + '</button>';
+      act.innerHTML = '<div class="price"><span class="coin sm"></span>' + it.price + '</div><button class="btn" data-buy="' + it.id + '">' + (owned ? 'Köp en till' : 'Köp') + '</button>';
     }
     row.append(pic, info, act);
     list.appendChild(row);
@@ -1797,7 +1817,7 @@ $('#shopList').addEventListener('click', e => {
   toast(it.name + ' flyttar in i akvariet!' + (save.sudokuCredits ? '' : ' Lös ett nytt sudoku för nästa köp.'));
   renderShop();
 });
-$$('.tab').forEach(t => t.addEventListener('click', () => { shopTab = t.dataset.tab; renderShop(); }));
+$$('.tab').forEach(t => t.addEventListener('click', () => { shopTab = t.dataset.tab; renderShop(); const sc = $('#shopScroll'); if(sc) sc.scrollTop = 0; }));
 
 /* ---------------- Navigering, modaler ---------------- */
 let current = 'home';
@@ -1808,7 +1828,7 @@ function show(name){
   if(name === 'akvarium'){ startAq(); showAqTip(); } else stopAq();
   if(name === 'home') renderHome();
   if(name === 'levels') renderLevels();
-  if(name === 'shop') renderShop();
+  if(name === 'shop'){ renderShop(); const sc = $('#shopScroll'); if(sc) sc.scrollTop = 0; }
   updateCoins();
 }
 function renderHome(){
@@ -1936,7 +1956,7 @@ function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add
 // Hindra zoomgester och dubbeltryck-zoom på iPhone
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
-document.addEventListener('touchmove', e => { if(!e.target.closest('.shop-list,.lvl-grid,.modal')) e.preventDefault(); }, {passive:false});
+document.addEventListener('touchmove', e => { if(!e.target.closest('.shop-scroll,.shop-list,.lvl-grid,.modal')) e.preventDefault(); }, {passive:false});
 
 /* ---------------- Felhantering & livscykel ---------------- */
 let errCount = 0;
@@ -1979,7 +1999,7 @@ idbOpen().then(async db => {
 }).catch(()=>{});
 
 /* ---------------- PWA: offline, installera, uppdateringar, framstegsfil ---------------- */
-const APP_VERSION = 'v2.5';
+const APP_VERSION = 'v2.6';
 let swReg = null;
 let deferredInstallPrompt = null;
 
@@ -2086,9 +2106,9 @@ $('#updateLater').addEventListener('click', hideUpdateBar);
 function updateOfflineStatus(){
   const el = $('#pwaOffline'); if(!el) return;
   if(!('serviceWorker' in navigator) || !('caches' in window)){ el.textContent = 'Offline: stöds inte i den här webbläsaren'; return; }
-  caches.has('bubbelviken-v2.5').then(async has => {
+  caches.has('bubbelviken-v2.6').then(async has => {
     let ready = false;
-    if(has){ const c = await caches.open('bubbelviken-v2.5'); ready = !!((await c.match('./index.html')) || (await c.match('./'))); }
+    if(has){ const c = await caches.open('bubbelviken-v2.6'); ready = !!((await c.match('./index.html')) || (await c.match('./'))); }
     const controlled = !!navigator.serviceWorker.controller;
     el.textContent = ready && controlled ? 'Offline: redo – spelet fungerar utan internet' : (ready ? 'Offline: sparat, aktiveras vid nästa start' : 'Offline: förbereds…');
   }).catch(() => { el.textContent = 'Offline: okänd status'; });
