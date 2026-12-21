@@ -25,6 +25,7 @@ function boot(){
     if(resumeGame(save.activeGame)){ setTimeout(() => toast('Fortsätter på bana ' + lv), 200); return; }
   }
   renderHome();
+  setTimeout(() => { if(current === 'home') checkDailyGift(); }, 700);
 }
 boot();
 // IndexedDB-spegeln: om den har nyare data (t.ex. om localStorage tömts) används den.

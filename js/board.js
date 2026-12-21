@@ -76,6 +76,7 @@ function renderHUD(){
   $('#hudLvl').textContent = G.level+1;
   $('#hudScore').textContent = G.score;
   renderGoals();
+  if(typeof renderBoosters === 'function') renderBoosters();
 }
 function collectBit(t, r, c){
   G.goals.forEach(g => { if(g.bit != null && !g.sand && g.bit===t && g.left>0) g.left--; });

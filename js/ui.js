@@ -7,7 +7,9 @@ function show(name){
   current = name;
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === name));
   try{ ['home','levels','game','akvarium','shop','sudoku'].forEach(n => $('#app').classList.toggle('land-' + n, n === name)); }catch(e){}
-  if(name === 'akvarium'){ startAq(); showAqTip(); } else stopAq();
+  if(name !== 'akvarium' && typeof aqEdit !== 'undefined' && aqEdit) setAqEdit(false);
+  if(name === 'akvarium'){ startAq(); showAqTip(); renderClam(); } else stopAq();
+  if(name === 'home') setTimeout(() => { if(current === 'home') checkDailyGift(); }, 500);
   if(name === 'home') renderHome();
   if(name === 'levels') renderLevels();
   if(name === 'shop'){ renderShop(); const sc = $('#shopScroll'); if(sc) sc.scrollTop = 0; }
@@ -65,6 +67,8 @@ $('#modal').addEventListener('click', e => {
   else if(m === 'import'){ doImport(); }
   else if(m === 'jump'){ doJump(); }
   else if(m === 'resume') {}
+  else if(m === 'gift'){ claimDailyGift(); }
+  else if(m === 'plus5'){ continuePlus5(); }
   else if(m === 'sound'){ save.sound = !save.sound; persist(); openSettings(); }
   else if(m === 'reset'){ modal('<h2>Börja om?</h2><p>Alla mynt, banor, fiskar och dekorationer tas bort.</p><div class="row"><button class="btn" style="background:linear-gradient(180deg,#ff8a80,#e0463a);box-shadow:0 4px 0 #9c241b" data-m="reset2">Ja, börja om</button><button class="btn gray" data-m="close">Avbryt</button></div>'); }
   else if(m === 'reset2'){ save = defaults(); persist(); updateCoins(); syncSwimmers(); show('home'); toast('Spelet är återställt'); }

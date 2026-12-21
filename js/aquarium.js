@@ -199,11 +199,33 @@ function drawDeco(c, id, x, base, s, t){
   c.restore();
 }
 
+// v3.1: dekorationerna kan flyttas. Sparad plats = andel av akvariets bredd (save.decoPos['id#nr']).
 function decoLayout(){
   const list = [];
-  DECO.forEach(d => { const n = save.deco[d.id]||0; for(let i=0;i<n;i++) list.push(d.id); });
+  DECO.forEach(d => { const n = save.deco[d.id]||0; for(let i=0;i<n;i++) list.push({id: d.id, key: d.id + '#' + i}); });
   const n = list.length;
-  return list.map((id, i) => ({ id, x: n === 1 ? aqW*0.5 : aqW*0.1 + (aqW*0.8) * (i/(n-1)), s: clamp(aqW/390, 0.8, 1.3) }));
+  const pos = save.decoPos || {};
+  return list.map((d, i) => ({ id: d.id, key: d.key, x: (pos[d.key] != null ? pos[d.key] : (n === 1 ? 0.5 : 0.1 + 0.8 * (i/(n-1)))) * aqW, s: clamp(aqW/390, 0.8, 1.3) }));
+}
+let aqEdit = false, decoDrag = null;
+const aqFloats = []; // små texter som "+1" i akvariet
+function setAqEdit(on){
+  aqEdit = on; decoDrag = null;
+  $('#akvarium').classList.toggle('aq-editing', on);
+  const b = $('#btnAqEdit'); if(b) b.textContent = on ? '✓ Klar' : '✋ Ordna';
+  const tip = $('#aqTip');
+  if(on){ tip.textContent = 'Dra dekorationerna dit du vill ha dem'; tip.style.opacity = 1; clearTimeout(tipTimer); }
+  else { tip.style.opacity = 0; persist(); setTimeout(() => { tip.textContent = 'Tryck i vattnet för att mata fiskarna'; }, 600); }
+}
+function decoAt(x, y){
+  const st = sandTop();
+  const dl = decoLayout();
+  let best = null, bd = 1e9;
+  dl.forEach(d => {
+    const w = 46 * d.s, h = 110 * d.s;
+    if(Math.abs(x - d.x) <= w && y >= st + 12 - h && y <= st + 40){ const dd = Math.abs(x - d.x); if(dd < bd){ bd = dd; best = d; } }
+  });
+  return best;
 }
 
 function aqFrame(ts){
@@ -299,7 +321,14 @@ function aqDraw(ts){
 
   // 6. Dekorationer (planterade på sandbotten)
   const dl = decoLayout();
-  dl.forEach(d => drawDeco(ctx, d.id, d.x, st + 12, d.s, t));
+  dl.forEach(d => {
+    if(aqEdit){
+      const on = decoDrag && decoDrag.key === d.key;
+      ctx.save(); ctx.fillStyle = on ? 'rgba(255,240,140,.55)' : 'rgba(255,255,255,.22)';
+      ctx.beginPath(); ctx.ellipse(d.x, st + 14, 40*d.s, 10*d.s, 0, 0, Math.PI*2); ctx.fill(); ctx.restore();
+    }
+    drawDeco(ctx, d.id, d.x, st + 12, d.s, t);
+  });
 
   // 7. Främre sandbotten med kaustik, småsten och snäckor
   const sandG = ctx.createLinearGradient(0, st, 0, aqH);
@@ -368,6 +397,7 @@ function aqDraw(ts){
         const bi = bits.indexOf(target);
         if(bi >= 0) bits.splice(bi, 1);
         sfx.blub();
+        if(typeof feedReward === 'function') feedReward(s.x, s.y - 18);
         for(let k=0;k<3;k++) bubbles.push({x:s.x + s.dir*26, y:s.y-6, r:2+Math.random()*3, v:28+Math.random()*22, w:Math.random()*6.28});
         pickFishTarget(s, top, bot);
       }
@@ -447,6 +477,17 @@ function aqDraw(ts){
   }
   ctx.restore();
 
+  // 10. Små texter (mynt från matade fiskar)
+  for(let i=aqFloats.length-1;i>=0;i--){
+    const f = aqFloats[i]; f.age += dt; f.y -= 26*dt;
+    if(f.age > 1.4){ aqFloats.splice(i,1); continue; }
+    ctx.save(); ctx.globalAlpha = clamp(1.4 - f.age, 0, 1);
+    ctx.font = '900 18px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(80,50,0,.7)'; ctx.strokeText(f.text, f.x, f.y);
+    ctx.fillStyle = '#ffe27a'; ctx.fillText(f.text, f.x, f.y);
+    ctx.restore();
+  }
+
   if(bubbles.length > 260) bubbles.splice(0, bubbles.length - 260);
   if(bits.length > 120) bits.splice(0, bits.length - 120);
 }
@@ -456,8 +497,23 @@ aq.addEventListener('pointerdown', e => {
   const r = aq.getBoundingClientRect();
   const x = e.clientX - r.left, y = e.clientY - r.top;
   audio();
+  if(aqEdit){
+    const d = decoAt(x, y);
+    if(d){ decoDrag = {key: d.key, dx: x - d.x}; try{ aq.setPointerCapture(e.pointerId); }catch(err){} sfx.swap(); }
+    return;
+  }
   if(y < sandTop() + 10){ for(let k=0;k<3;k++) bits.push({x: x + (k-1)*7, y: y + k*3}); sfx.blub(); }
 });
+aq.addEventListener('pointermove', e => {
+  if(!aqEdit || !decoDrag) return;
+  const r = aq.getBoundingClientRect();
+  const x = e.clientX - r.left;
+  if(!save.decoPos) save.decoPos = {};
+  save.decoPos[decoDrag.key] = clamp((x - decoDrag.dx) / Math.max(1, aqW), 0.06, 0.94);
+});
+function endDecoDrag(){ if(decoDrag){ decoDrag = null; persist(); } }
+aq.addEventListener('pointerup', endDecoDrag);
+aq.addEventListener('pointercancel', endDecoDrag);
 function relayoutAll(){
   try{
     if(aqRunning) resizeAq();

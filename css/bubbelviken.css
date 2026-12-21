@@ -214,7 +214,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   #game .goal svg{width:32px;height:32px}
   #game .board-wrap{grid-area:board;min-height:0;min-width:0;height:100%}
   #game .game-bottom{grid-area:bottom;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:8px;min-height:0;padding:0 2px 4px;align-self:end}
-  #game .game-bottom span{display:none}
+  #game .game-bottom > span{display:none}
   #game .game-bottom .btn{width:100%}
   #game .banner{font-size:24px}
 
@@ -332,3 +332,23 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .chap-nav .chap-sub{display:block;font-size:12px;font-weight:700;opacity:.85}
 .chap-nav button{width:44px;height:44px;border-radius:50%;border:0;font-size:22px;font-weight:900;color:#fff;background:linear-gradient(180deg,#5cc3ff,#1d8fd6);box-shadow:0 3px 0 #0d5f94}
 .chap-nav button:disabled{opacity:.35}
+
+/* v3.1: skattmussla, daglig gåva, hjälpmedel, ordna akvariet */
+.aq-clam{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 66px);transform:translateX(-50%);z-index:11;display:none;align-items:center;gap:8px;padding:6px 14px 6px 8px;border-radius:999px;border:2px solid rgba(255,255,255,.85);background:rgba(5,45,85,.72);color:#fff;font-size:15px;line-height:1.15;text-align:left;box-shadow:0 4px 10px rgba(0,0,0,.25)}
+.aq-clam.show{display:flex}
+.aq-clam .clam-ic{font-size:26px}
+.aq-clam small{display:block;font-size:11px;font-weight:700;opacity:.85}
+.aq-clam.full{animation:clamPulse 1.4s ease-in-out infinite;background:linear-gradient(180deg,#ffd45e,#f39c12);color:#5a3500;border-color:#fff}
+@keyframes clamPulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.06)}}
+#akvarium.aq-editing #btnShop,#akvarium.aq-editing #btnAqPlay,#akvarium.aq-editing .aq-clam{display:none}
+#akvarium.aq-editing #aqCanvas{cursor:grab}
+.gift-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 4px}
+.gift-day{border-radius:12px;background:#e3f2fb;border:2px solid #b9daee;padding:5px 2px;text-align:center;color:#0b3550}
+.gift-day .gd-n{font-size:11px;font-weight:800;opacity:.75}
+.gift-day .gd-r{font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:2px;flex-wrap:wrap;min-height:20px}
+.gift-day.got{opacity:.45}
+.gift-day.now{background:linear-gradient(180deg,#fff3b0,#ffd45e);border-color:#f39c12;transform:scale(1.06)}
+.gift-day:last-child{grid-column:span 2}
+#btnHammer.empty{opacity:.55}
+#btnHammer.on{outline:3px solid #fff;outline-offset:2px;background:linear-gradient(180deg,#ffd45e,#f39c12);box-shadow:0 4px 0 #b56f05}
+.board.hammer-mode{outline:3px dashed rgba(255,230,120,.9);outline-offset:3px;cursor:crosshair}

@@ -392,6 +392,7 @@ function winLevel(movesLeft){
   const reward = (first ? 50 + Math.min(G.level, 40)*5 : 15) + movesLeft*2;
   save.coins += reward;
   save.stars[G.level] = Math.max(save.stars[G.level]||0, stars);
+  const boosterTxt = levelBoosterReward(G.level, first);
   const nextUnlocked = G.level + 2 > save.unlocked && G.level + 1 < LEVEL_COUNT;
   if(G.level + 2 > save.unlocked) save.unlocked = Math.min(LEVEL_COUNT, G.level + 2);
   persist(); updateCoins();
@@ -401,6 +402,7 @@ function winLevel(movesLeft){
     '<div class="stars">' + '★'.repeat(stars) + '<span style="color:#c9d6df">' + '★'.repeat(3-stars) + '</span></div>' +
     '<p>' + G.score + ' poäng · ' + movesLeft + ' drag kvar</p>' +
     '<div class="reward"><span class="coin"></span>+' + reward + ' mynt</div>' +
+    (boosterTxt ? '<div class="reward">' + boosterTxt + '</div>' : '') +
     (first ? '' : '<p style="font-size:13px;opacity:.7">Du har klarat banan förut, därför blir belöningen mindre.</p>') +
     (nextUnlocked ? '<p>Bana ' + (G.level+2) + ' är upplåst!</p>' : '') +
     '<div class="row">' +
@@ -414,7 +416,8 @@ function loseLevel(){
   const left = G.goals.map(g => g.left).reduce((a,b)=>a+b,0);
   modal('<h2>Slut på drag</h2><p>Det fattades ' + left + ' till målet. Försök igen!</p>' +
     '<div class="goals" id="loseGoals"></div>' +
-    '<div class="row"><button class="btn" data-m="retry">Försök igen</button>' +
+    '<div class="row">' + ((save.boosters && save.boosters.moves5 > 0) ? '<button class="btn blue" data-m="plus5">Fortsätt med +5 drag (du har ' + save.boosters.moves5 + ')</button>' : '') +
+    '<button class="btn" data-m="retry">Försök igen</button>' +
     '<button class="btn blue" data-m="aq">Till akvariet</button>' +
     '<button class="btn gray small" data-m="levels">Alla banor</button></div>');
   renderGoals($('#loseGoals'));
@@ -442,6 +445,7 @@ boardEl.addEventListener('pointerdown', e => {
   audio();
   const rc = cellFromEvent(e); if(!rc) return;
   e.preventDefault();
+  if(G.hammerMode){ touch = null; useHammer(rc[0], rc[1]); return; }
   try{ boardEl.setPointerCapture(e.pointerId); }catch(err){}
   touch = {r: rc[0], c: rc[1], x: e.clientX, y: e.clientY, moved: false};
 });
