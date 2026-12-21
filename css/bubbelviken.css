@@ -144,6 +144,15 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .sdk-cell.bt{border-top:3px solid #0a4f7a}
 .sdk-grid.n9 .sdk-cell.bl{border-left-width:2px}
 .sdk-grid.n9 .sdk-cell.bt{border-top-width:2px}
+/* Tydlig rutindelning: tjocka mörka streck mellan rutorna, tunna ljusa inuti, och varannan ruta skuggad */
+.sdk-grid{background:#9fc3db}
+.sdk-cell.bl{border-left:4px solid #0a3d60}
+.sdk-cell.bt{border-top:4px solid #0a3d60}
+.sdk-grid.n9 .sdk-cell.bl{border-left-width:3px}
+.sdk-grid.n9 .sdk-cell.bt{border-top-width:3px}
+.sdk-grid{border-color:#0a3d60}
+.sdk-cell{isolation:isolate}
+.sdk-cell.alt::before{content:'';position:absolute;inset:0;background:rgba(10,79,122,.09);z-index:-1;pointer-events:none}
 .sdk-pad{--cols:6;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,64px));justify-content:center;gap:7px;padding:6px 4px;width:100%}
 .sdk-pad button{width:100%;height:52px;border-radius:14px;background:linear-gradient(180deg,#ffffff,#d7ecf8);color:#0b3550;font-size:28px;font-weight:900;box-shadow:0 4px 0 #7fa9c4}
 .sdk-pad button.erase{grid-column:span var(--span,1);font-size:17px}
@@ -311,12 +320,14 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   #app.install-pill .lvl-grid{padding-bottom:64px}
 }
 /* v2.10: små telefoner liggande – sudokut får plats */
-@media (orientation: landscape) and (max-height: 360px) {
+@media (orientation: landscape) and (max-height: 430px) {
   #sudoku .sdk-levels{margin-bottom:3px}
   #sudoku .sdk-lvl{padding:3px 4px;font-size:12px}
   #sudoku .sdk-stat .rule{display:none}
   #sudoku .sdk-pad{gap:5px}
   #sudoku .sdk-pad.n9 button{height:34px;font-size:21px}
+  #sudoku .sdk-pad.n9 button.erase{font-size:16px}
+  #sudoku .sdk-pad.n9 button.note{font-size:14px}
   #sudoku .sdk-actions .btn{min-height:32px;padding:4px 10px}
 }
 
