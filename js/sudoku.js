@@ -168,7 +168,7 @@ function sdkRender(){
   if(!S.notes) S.notes = new Array(n*n).fill(0);
   const wrap = $('.sdk-wrap');
   const avail = Math.min(wrap.clientWidth - 8, wrap.clientHeight - 4, n === 9 ? 460 : 380);
-  const size = Math.max(200, Math.floor(avail));
+  const size = Math.max(120, Math.floor(avail));
   const grid = $('#sdkGrid'); grid.style.width = size + 'px'; grid.style.height = size + 'px';
   grid.style.setProperty('--n', n); grid.style.setProperty('--br', D.br); grid.style.setProperty('--bc', D.bc);
   grid.style.setProperty('--cell', (size / n) + 'px');
