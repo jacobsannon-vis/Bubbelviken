@@ -168,7 +168,7 @@ function sdkRender(){
   if(!S.notes) S.notes = new Array(n*n).fill(0);
   const wrap = $('.sdk-wrap');
   const avail = Math.min(wrap.clientWidth - 8, wrap.clientHeight - 4, n === 9 ? 460 : 380);
-  const size = Math.max(200, Math.floor(avail));
+  const size = Math.max(120, Math.floor(avail));
   const grid = $('#sdkGrid'); grid.style.width = size + 'px'; grid.style.height = size + 'px';
   grid.style.setProperty('--n', n); grid.style.setProperty('--br', D.br); grid.style.setProperty('--bc', D.bc);
   grid.style.setProperty('--cell', (size / n) + 'px');
@@ -179,7 +179,8 @@ function sdkRender(){
   for(let i=0;i<n*n;i++){
     const d = document.createElement('div');
     const r = Math.floor(i/n), c = i%n;
-    d.className = 'sdk-cell' + (S.puzzle[i] ? ' given' : (S.grid[i] ? ' mine' : '')) + (c && c % D.bc === 0 ? ' bl' : '') + (r && r % D.br === 0 ? ' bt' : '');
+    d.className = 'sdk-cell' + (S.puzzle[i] ? ' given' : (S.grid[i] ? ' mine' : '')) + (c && c % D.bc === 0 ? ' bl' : '') + (r && r % D.br === 0 ? ' bt' : '') +
+      ((Math.floor(r / D.br) + Math.floor(c / D.bc)) % 2 ? ' alt' : ''); // varannan ruta skuggad så att indelningen syns
     if(i === sdkSel) d.classList.add('sel');
     else if(sdkSel >= 0){
       if(geo.peers[sdkSel].includes(i)) d.classList.add('peer');
@@ -200,7 +201,7 @@ function sdkRender(){
   const L = SDK_LEVELS[S.level] || { name: '4×4', credits: 1 };
   const lv = Object.keys(SDK_LEVELS).map(k => '<button type="button" class="sdk-lvl' + (k === (S.level || '') ? ' on' : '') + '" data-lvl="' + k + '">' + SDK_LEVELS[k].label + '</button>').join('');
   $('#sdkInfo').innerHTML = '<div class="sdk-levels" role="group" aria-label="Svårighet">' + lv + '</div>' +
-    '<div class="sdk-stat"><span class="rule">Siffrorna 1–' + n + ' en gång i varje rad, kolumn och ' + D.br + '×' + D.bc + '-ruta. ' + (L.credits > 1 ? '<b>Ger ' + L.credits + ' köp!</b>' : '') +
+    '<div class="sdk-stat"><span class="rule">Siffrorna 1–' + n + ' en gång i varje rad, kolumn och inramad ruta (' + D.br + ' rader × ' + D.bc + ' kolumner). ' + (L.credits > 1 ? '<b>Ger ' + L.credits + ' köp!</b>' : '') +
     '<br></span>Lösta: <b>' + save.sudokuSolved + '</b> · Olåsta köp: <b>' + save.sudokuCredits + '</b>' + (left ? ' · ' + left + ' kvar' : '') + '</div>';
 }
 function sdkRenderPad(S, n){
