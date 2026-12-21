@@ -2,7 +2,7 @@
 'use strict';
 
 /* ---------------- PWA: offline, installera, uppdateringar, framstegsfil ---------------- */
-const APP_VERSION = 'v2.10';
+const APP_VERSION = 'v3.0';
 const CACHE_NAME = 'bubbelviken-' + APP_VERSION; // måste vara samma som CACHE_NAME i sw.js
 let swReg = null;
 let deferredInstallPrompt = null;
@@ -218,7 +218,7 @@ $('#progressFile').addEventListener('change', async e => {
     let s;
     try{ s = parseProgressFile(text); }catch(err){ toast('Filen kunde inte läsas. Välj en framstegsfil från Bubbelviken.'); return; }
     const coins = Math.max(0, Math.floor(+s.coins || 0));
-    modal('<h2>Läs in framsteg?</h2><p>Filen innehåller <b>' + coins + ' mynt</b> och högsta upplåsta bana är <b>' + clamp(Math.floor(+s.unlocked || 1), 1, 20) + '</b>.</p><p>Nuvarande framsteg ersätts.</p>' +
+    modal('<h2>Läs in framsteg?</h2><p>Filen innehåller <b>' + coins + ' mynt</b> och högsta upplåsta bana är <b>' + clamp(Math.floor(+s.unlocked || 1), 1, LEVEL_COUNT) + '</b>.</p><p>Nuvarande framsteg ersätts.</p>' +
       '<div class="row"><button class="btn" id="fileImportOk">Ja, läs in</button><button class="btn gray" data-m="close">Avbryt</button></div>');
     $('#fileImportOk').addEventListener('click', () => { importProgressText(text).catch(() => toast('Filen kunde inte läsas in')); });
   }catch(err){ toast('Filen kunde inte läsas. Välj en framstegsfil från Bubbelviken.'); }

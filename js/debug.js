@@ -3,7 +3,7 @@
 
 /* För testning */
 window.__bv = {
-  get G(){ return G; }, get save(){ return save; }, LEVELS,
+  get G(){ return G; }, get save(){ return save; }, LEVELS, getLevel,
   startLevel, findHint: () => G && findHint(G.board), show,
   setCoins(n){ save.coins = n; persist(); updateCoins(); },
   swap: (a,b,c,d) => trySwap(a,b,c,d),

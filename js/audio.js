@@ -21,5 +21,8 @@ const sfx = {
   win(){ [523,659,784,1046].forEach((f,i)=>tone(f,.22,'triangle',.14,i*.12)); },
   lose(){ [400,350,300].forEach((f,i)=>tone(f,.25,'sine',.12,i*.16)); },
   buy(){ tone(880,.1,'sine',.12); tone(1320,.16,'sine',.1,.08); },
+  stone(){ tone(150,.12,'triangle',.12,0,-40); tone(90,.1,'square',.04,.02); },
+  combo(){ [440,660,880,1320].forEach((f,i)=>tone(f,.16,'square',.05,i*.05)); },
+  fest(){ tone(990,.08,'triangle',.08); tone(1480,.1,'sine',.06,.04); },
   blub(){ tone(700,.12,'sine',.08,0,500); },
 };
