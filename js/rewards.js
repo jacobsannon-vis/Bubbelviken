@@ -1,0 +1,171 @@
+/* Bubbelviken – Belöningar (v3.1): daglig gåva, skattmusslan (fiskarna ger mynt), mynt för matning och hjälpmedel. */
+'use strict';
+
+function rwEnsure(){
+  if(!save.boosters || typeof save.boosters !== 'object') save.boosters = {hammer: 1, moves5: 1};
+  save.boosters.hammer = Math.max(0, Math.floor(+save.boosters.hammer || 0));
+  save.boosters.moves5 = Math.max(0, Math.floor(+save.boosters.moves5 || 0));
+  if(!save.gift || typeof save.gift !== 'object') save.gift = {day: '', streak: 0};
+  if(!save.feed || typeof save.feed !== 'object') save.feed = {day: '', n: 0};
+  if(!save.decoPos || typeof save.decoPos !== 'object') save.decoPos = {};
+  if(!(save.clamAt > 0)) save.clamAt = Date.now();
+}
+function dayStr(d){ d = d || new Date(); return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate(); }
+
+/* ---------------- Skattmusslan: fiskarna samlar mynt medan man är borta ---------------- */
+const CLAM_MAX_HOURS = 6;
+function fishRatePerHour(){
+  let r = 0;
+  FISH.forEach(f => { r += (save.fish[f.id] || 0) * (1 + f.price / 100); });
+  return r;
+}
+function clamCoins(){
+  rwEnsure();
+  const hours = clamp((Date.now() - save.clamAt) / 3600000, 0, CLAM_MAX_HOURS);
+  return Math.floor(hours * fishRatePerHour());
+}
+function renderClam(){
+  const b = $('#aqClam'); if(!b) return;
+  const n = clamCoins();
+  const full = (Date.now() - save.clamAt) >= CLAM_MAX_HOURS * 3600000;
+  if(n >= 1){
+    b.innerHTML = '<span class="clam-ic">🐚</span><span><b>+' + n + ' mynt</b><small>' + (full ? 'Musslan är full!' : 'Fiskarna har samlat') + '</small></span>';
+    b.classList.add('show'); b.classList.toggle('full', full);
+  } else {
+    const per = fishRatePerHour();
+    const mins = Math.max(1, Math.ceil(60 / Math.max(0.1, per)));
+    b.innerHTML = '<span class="clam-ic">🐚</span><span><small>Nästa mynt om ca ' + mins + ' min</small></span>';
+    b.classList.add('show'); b.classList.remove('full');
+  }
+}
+$('#aqClam').addEventListener('click', () => {
+  const n = clamCoins();
+  if(n < 1){ toast('Fiskarna samlar mynt åt dig. Ju fler fiskar, desto snabbare.'); return; }
+  const per = fishRatePerHour();
+  const used = per > 0 ? (n / per) * 3600000 : 0;
+  save.clamAt = Math.min(Date.now(), Math.max(save.clamAt, Date.now() - CLAM_MAX_HOURS * 3600000) + used);
+  save.coins += n; persist(); updateCoins(); sfx.buy();
+  aqFloats.push({x: aqW/2, y: 140, text: '+' + n + ' mynt', age: 0});
+  renderClam();
+});
+setInterval(() => { if(current === 'akvarium') renderClam(); }, 5000);
+
+/* ---------------- Mata fiskarna: 1 mynt per tugga, max 25 per dag ---------------- */
+const FEED_MAX = 25;
+function feedReward(x, y){
+  rwEnsure();
+  const today = dayStr();
+  if(save.feed.day !== today) save.feed = {day: today, n: 0};
+  if(save.feed.n >= FEED_MAX) return;
+  save.feed.n++; save.coins++;
+  updateCoins(); persist();
+  aqFloats.push({x, y, text: '+1', age: 0});
+  if(save.feed.n === FEED_MAX) toast('Fiskarna är mätta för idag. Kom tillbaka i morgon!');
+}
+
+/* ---------------- Daglig gåva (7 dagar i rad) ---------------- */
+const GIFTS = [
+  {coins: 20}, {coins: 30}, {hammer: 1}, {coins: 50}, {moves5: 1}, {coins: 80}, {coins: 120, hammer: 1, moves5: 1}
+];
+function giftLabel(g){
+  const p = [];
+  if(g.coins) p.push('<span class="coin sm"></span>' + g.coins);
+  if(g.hammer) p.push('🔨' + (g.hammer > 1 ? '×' + g.hammer : ''));
+  if(g.moves5) p.push('+5 drag');
+  return p.join(' ');
+}
+function checkDailyGift(){
+  rwEnsure();
+  const today = dayStr();
+  if(save.gift.day === today) return false;
+  if($('#modalBg').classList.contains('show')) return false;
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  const streak = save.gift.day === dayStr(y) ? (save.gift.streak % GIFTS.length) + 1 : 1;
+  let boxes = '';
+  GIFTS.forEach((g, i) => {
+    const cls = i + 1 < streak ? 'got' : i + 1 === streak ? 'now' : '';
+    boxes += '<div class="gift-day ' + cls + '"><div class="gd-n">Dag ' + (i+1) + '</div><div class="gd-r">' + giftLabel(g) + '</div></div>';
+  });
+  modal('<h2>Dagens gåva 🎁</h2><p>Kom tillbaka varje dag. Dag 7 ger den största gåvan.</p><div class="gift-grid">' + boxes + '</div>' +
+    '<div class="row"><button class="btn" data-m="gift">Hämta!</button></div>');
+  return true;
+}
+function claimDailyGift(){
+  rwEnsure();
+  const today = dayStr();
+  if(save.gift.day === today) return;
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  const streak = save.gift.day === dayStr(y) ? (save.gift.streak % GIFTS.length) + 1 : 1;
+  const g = GIFTS[streak - 1];
+  save.gift = {day: today, streak};
+  if(g.coins) save.coins += g.coins;
+  if(g.hammer) save.boosters.hammer += g.hammer;
+  if(g.moves5) save.boosters.moves5 += g.moves5;
+  persist(); updateCoins(); sfx.win();
+  toast('Du fick ' + [g.coins ? g.coins + ' mynt' : '', g.hammer ? 'en hammare' : '', g.moves5 ? '+5 drag' : ''].filter(Boolean).join(', ') + '!');
+  if(current === 'home') renderHome();
+}
+
+/* ---------------- Hjälpmedel ---------------- */
+function renderBoosters(){
+  rwEnsure();
+  const n = $('#hammerN'); if(n) n.textContent = save.boosters.hammer;
+  boardEl.classList.toggle('hammer-mode', !!(G && G.hammerMode));
+  const b = $('#btnHammer'); if(b){ b.classList.toggle('empty', save.boosters.hammer <= 0); b.classList.toggle('on', !!(G && G.hammerMode)); }
+}
+function setHammerMode(on){
+  if(!G) return;
+  G.hammerMode = on;
+  boardEl.classList.toggle('hammer-mode', on);
+  if(on) banner('Tryck på en ruta', 1000);
+  renderBoosters();
+}
+$('#btnHammer').addEventListener('click', () => {
+  rwEnsure();
+  if(!G || G.busy || G.over) return;
+  if(G.hammerMode){ setHammerMode(false); return; }
+  if(save.boosters.hammer <= 0){ toast('Du har ingen hammare. Du får fler från dagens gåva och var femte bana.'); return; }
+  clearSel(); setHammerMode(true);
+});
+async function useHammer(r, c){
+  if(!G || G.busy || G.over || !G.board[r][c]) return;
+  const game = G;
+  setHammerMode(false);
+  save.boosters.hammer--; persist(); renderBoosters();
+  game.busy = true; game.lastAction = Date.now(); clearHint();
+  try{
+    sfx.special(); floatText(r, c, '🔨');
+    const cleared = new Map(), queue = [];
+    clearAt(r, c, cleared, queue, true);
+    await applyClears(cleared, queue, [], null);
+    await settle(null);
+    if(G !== game) return;
+    repairBoard();
+    await ensureMoves();
+    renderHUD();
+  } catch(err){ logError(err); }
+  finally { game.busy = false; game.lastAction = Date.now(); }
+  if(G === game){ checkEnd(); if(!G.over) saveActiveGame(); }
+}
+// +5 drag när draget tar slut
+function continuePlus5(){
+  rwEnsure();
+  if(!G || save.boosters.moves5 <= 0) return;
+  save.boosters.moves5--;
+  G.over = false; G.moves += 5;
+  renderHUD(); renderBoosters(); saveActiveGame(); persist();
+  banner('+5 drag!', 900);
+}
+// Belöning för första vinsten på var femte bana
+function levelBoosterReward(level, first){
+  rwEnsure();
+  if(!first || (level + 1) % 5 !== 0) return '';
+  const kind = ((level + 1) / 5) % 2 ? 'hammer' : 'moves5';
+  save.boosters[kind]++;
+  return kind === 'hammer' ? '🔨 +1 hammare' : '+5 drag att använda senare';
+}
+$('#btnAqEdit').addEventListener('click', () => {
+  if(!aqEdit && !decoLayout().length){ toast('Köp dekorationer i butiken först, sedan kan du ordna dem här.'); return; }
+  setAqEdit(!aqEdit);
+});
+rwEnsure();
