@@ -3,7 +3,7 @@
 
 /* ---------------- Sudoku som låser upp köp ---------------- */
 // Regel: varje löst sudoku låser upp köp i butiken (svåra ger två). Solfenan är gratis från start och räknas inte.
-const SDK_KEY_FIELDS = { sudokuCredits: 0, sudokuSolved: 0, purchases: 0, sudoku: null, sudokuLevel: 'medel' };
+const SDK_KEY_FIELDS = { sudokuCredits: 0, sudokuSolved: 0, purchases: 0, sudoku: null, sudokuLevel: 'medel', sudokuParked: null };
 function sdkEnsure(){ for(const k in SDK_KEY_FIELDS){ if(save[k] === undefined) save[k] = SDK_KEY_FIELDS[k]; } if(!SDK_LEVELS[save.sudokuLevel]) save.sudokuLevel = 'medel'; }
 
 // Svårighetsnivåer. "tech" är vilka lösningstekniker som räcker för att lösa det:
@@ -155,7 +155,6 @@ function sdkNew(level){ sdkEnsure(); save.sudoku = sdkGenerate(level || save.sud
 
 let sdkSel = -1;
 let sdkNoteMode = false;
-let sdkSwitchAsk = null; // nivå man tryckt på en gång när man har ett påbörjat sudoku
 function sdkHasWip(){ const S = save.sudoku; return !!S && S.grid.some((v,i) => !S.puzzle[i] && v); }
 function sdkConflicts(S, geo){
   const bad = new Set();
@@ -283,15 +282,15 @@ $('#sdkPad').addEventListener('click', e => {
 $('#sdkInfo').addEventListener('click', e => {
   const b = e.target.closest('[data-lvl]'); if(!b) return;
   const lvl = b.dataset.lvl;
-  if(save.sudoku && save.sudoku.level === lvl && !sdkHasWip()) return;
-  if(sdkHasWip() && sdkSwitchAsk !== lvl){
-    sdkSwitchAsk = lvl;
-    sdkMessage('Tryck på ' + SDK_LEVELS[lvl].label + ' igen för att byta. Ditt påbörjade sudoku försvinner då.', false);
-    return;
-  }
-  sdkSwitchAsk = null;
-  save.sudokuLevel = lvl; sdkNew(lvl); sdkRender();
-  sdkMessage('Nytt sudoku: ' + SDK_LEVELS[lvl].label + '.', false);
+  if(!SDK_LEVELS[lvl] || (save.sudoku && save.sudoku.level === lvl)) return;
+  // Byt nivå direkt. Ett påbörjat sudoku sparas undan och kommer tillbaka när man väljer den nivån igen.
+  const parked = save.sudokuParked = save.sudokuParked || {};
+  if(save.sudoku && SDK_LEVELS[save.sudoku.level] && sdkHasWip()) parked[save.sudoku.level] = save.sudoku;
+  save.sudokuLevel = lvl;
+  const back = parked[lvl]; delete parked[lvl];
+  if(back){ save.sudoku = back; sdkSel = -1; persist(); } else sdkNew(lvl);
+  sdkRender();
+  sdkMessage((back ? 'Fortsätter ditt ' : 'Nytt sudoku: ') + SDK_LEVELS[lvl].label + '.', false);
 });
-$('#sdkNew').addEventListener('click', () => { sdkSwitchAsk = null; sdkNew(); sdkRender(); sdkMessage('Här är ett nytt sudoku.', false); });
+$('#sdkNew').addEventListener('click', () => { sdkNew(); sdkRender(); sdkMessage('Här är ett nytt sudoku.', false); });
 $('#sdkClear').addEventListener('click', () => { if(!save.sudoku) return; const S = save.sudoku; S.grid = S.puzzle.slice(); S.notes = new Array(S.grid.length).fill(0); persist(); sdkRender(); sdkMessage('', false); });
