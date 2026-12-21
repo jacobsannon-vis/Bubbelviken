@@ -184,9 +184,17 @@ function openSettings(){
     '<button class="btn blue" data-m="fileLoad">📂 Läs in framsteg från fil</button>' +
     '<button class="btn gray" data-m="reset">Börja om från början</button>' +
     '<button class="btn" data-m="close">Stäng</button></div>' +
+    '<div class="game-url">Spelets adress:<br><b>' + GAME_URL.replace('https://','') + '</b><button type="button" class="btn small blue" id="btnShareUrl">' + (navigator.share ? 'Dela' : 'Kopiera') + '</button></div>' +
     '<div class="pwa-info" id="pwaInfo">Version ' + APP_VERSION + '<br><span id="pwaOffline">Offline: kontrollerar…</span></div>' +
     (isStandalone() ? '' : '<div class="row"><button class="btn small blue" data-m="install">📲 Installera på hemskärmen</button></div>'));
   updateOfflineStatus();
+  const su = $('#btnShareUrl');
+  if(su) su.addEventListener('click', async () => {
+    try{ if(navigator.share){ await navigator.share({title: 'Bubbelviken', url: GAME_URL}); return; } }catch(e){ if(e && e.name === 'AbortError') return; }
+    let ok = false;
+    try{ if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(GAME_URL); ok = true; } }catch(e){}
+    toast(ok ? 'Adressen är kopierad' : GAME_URL);
+  });
 }
 $$('[data-settings]').forEach(b => b.addEventListener('click', openSettings));
 /* Tillbaka-/navigeringsknappar: reagera direkt på pointerup (iOS kan hoppa över click om fingret glider lite), click bara för tangentbord */
