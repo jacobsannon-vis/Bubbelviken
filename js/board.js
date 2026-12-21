@@ -46,6 +46,11 @@ function renderAll(){
     const el = makePieceEl(p); pos(el, r, c);
   }
 }
+function scoreText(r, c, text){
+  const f = document.createElement('div'); f.className='float score'; f.textContent = text;
+  f.style.left = (c*cell + cell/2)+'px'; f.style.top = (r*cell + cell/2)+'px';
+  boardEl.appendChild(f); setTimeout(() => f.remove(), 950);
+}
 function floatText(r, c, text){
   const f = document.createElement('div'); f.className='float'; f.textContent = text;
   f.style.left = (c*cell + cell/2)+'px'; f.style.top = (r*cell + cell/2)+'px';
@@ -87,11 +92,11 @@ function hitObstacle(r, c){
   const p = G.board[r][c]; if(!p) return false;
   if(p.t === STONE){
     p.hp = (p.hp||1) - 1; goalHit('stone'); sfx.stone();
-    if(p.hp <= 0){ G.board[r][c] = null; popPiece(p); floatText(r, c, '💥'); }
-    else refreshPieceEl(p);
+    if(p.hp <= 0){ G.board[r][c] = null; popPiece(p); }
+    else { refreshPieceEl(p); try{ fxBurstCell(r, c, STONE, false); }catch(e){} }
     return true;
   }
-  if(p.net){ p.net = false; goalHit('net'); sfx.stone(); refreshPieceEl(p); return true; }
+  if(p.net){ p.net = false; goalHit('net'); sfx.net(); refreshPieceEl(p); try{ const [x,y] = fxCellXY(r,c); fxAdd({k:'ring', x, y, r: cell*0.3, r2: cell*0.9, col:'#e8c48c', life:0.4, w:4}); for(let i=0;i<8;i++){ const a=Math.random()*6.28; fxAdd({k:'dot', x, y, vx:Math.cos(a)*120, vy:Math.sin(a)*120-30, r:2.5, col: i%2?'#b07a3c':'#e8c48c', life:0.5, g:300}); } }catch(e){} return true; }
   return false;
 }
 function cleanSand(r, c){

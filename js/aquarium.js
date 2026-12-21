@@ -11,6 +11,10 @@ const FISH = [
   {id:'nattpärlan', name:'Nattpärlan', price:300, desc:'Mörkblå med lysande prickar.', body:'#2b3a78', belly:'#5566b0', fin:'#1a2452', shape:'slim', spots:'#8ff7ff'},
   {id:'kungafenan', name:'Kungafenan', price:420, desc:'Stor, lila och ståtlig.', body:'#9b59d0', belly:'#d7b4f2', fin:'#f2c230', shape:'big', crown:true},
   {id:'mango', name:'Mango', price:520, desc:'Orange med långa slöjfenor.', body:'#ff8c42', belly:'#ffd0a8', fin:'#ff5e3a', shape:'fancy'},
+  {id:'tigerfenan', name:'Tigerfenan', price:600, desc:'Snabb och randig som en tiger.', body:'#ff9a3c', belly:'#ffe0b8', fin:'#e0661a', shape:'slim', stripes:'#3a2a1a'},
+  {id:'parlemor', name:'Pärlemor', price:680, desc:'Skimrar i rosa och vitt.', body:'#f4e8ff', belly:'#ffffff', fin:'#ff9fd0', shape:'fancy', spots:'#ffc6e6'},
+  {id:'glodlyktan', name:'Glödlyktan', price:760, desc:'Lyser upp i mörkt vatten.', body:'#1b2a5e', belly:'#33468f', fin:'#0f1a40', shape:'round', spots:'#ffe97a', glow:'#ffe97a'},
+  {id:'manfisken', name:'Månfisken', price:900, desc:'Stor, silvrig och lugn.', body:'#c9d6e8', belly:'#f2f6ff', fin:'#8fa6c8', shape:'big', stripes:'#aab8d0'},
 ];
 const DECO = [
   {id:'tang', name:'Sjötång', price:40, desc:'Vajar mjukt i vattnet.'},
@@ -21,8 +25,67 @@ const DECO = [
   {id:'kista', name:'Skattkista', price:200, desc:'Öppnas ibland och släpper bubblor.'},
   {id:'slott', name:'Bubbelslott', price:320, desc:'Ett litet slott med torn.'},
   {id:'vrak', name:'Miniatyrvrak', price:450, desc:'Ett sjunket skepp med hål.'},
+  {id:'jattemussla', name:'Jättemussla', price:380, desc:'Öppnas och visar en lysande pärla.'},
+  {id:'vulkan', name:'Bubbelvulkan', price:420, desc:'Puffar ut bubblor då och då.'},
+  {id:'stjarnsten', name:'Stjärnklippan', price:300, desc:'En klippa där sjöstjärnor vilar.'},
+  {id:'fyr', name:'Undervattensfyr', price:560, desc:'En liten fyr med roterande ljus.'},
 ];
 const MAX_PER_KIND = 3;
+
+// v3.2: akvarieteman, ett nytt för varje kapitel man når
+const THEMES = [
+  {id:'vik', name:'Grunda viken', ch:0, water:['#72e4ff','#38bde9','#1584c4','#0b5490','#073968'], sil:'rgba(7,58,98,0.38)', weed:'rgba(12,92,126,0.34)', sandBack:['#d8ba7c','#b5904e'], sand:['#f5dfa9','#e4c786','#c69f59'], extra:null},
+  {id:'tang', name:'Tångskogen', ch:1, water:['#9af2dc','#4fd0b0','#1d9a8c','#0d6466','#06404a'], sil:'rgba(6,70,60,0.42)', weed:'rgba(20,110,70,0.5)', sandBack:['#cdb47a','#a48a4c'], sand:['#eed9a0','#d9bd7c','#b8954f'], extra:'kelp'},
+  {id:'rev', name:'Korallrevet', ch:2, water:['#9af6ff','#55d6f0','#2f98d6','#3d58b0','#2c2a72'], sil:'rgba(60,40,120,0.35)', weed:'rgba(255,120,170,0.35)', sandBack:['#e8c79a','#c49a6a'], sand:['#fbe6c2','#efcfa0','#d2a874'], extra:'coral'},
+  {id:'skepp', name:'Sjunkna skeppet', ch:3, water:['#66cbd8','#2e92aa','#16627f','#0c3d5b','#061f36'], sil:'rgba(3,25,45,0.5)', weed:'rgba(20,80,90,0.45)', sandBack:['#b8a27a','#8f7a52'], sand:['#d9c49a','#c2a878','#9f8558'], extra:'wreck'},
+  {id:'grotta', name:'Pärlgrottan', ch:4, water:['#7d8cf0','#4a55c0','#2a3088','#171b58','#0a0b2a'], sil:'rgba(10,8,40,0.55)', weed:'rgba(90,70,180,0.45)', sandBack:['#a89cc8','#7c6fa4'], sand:['#d6cdea','#bcb0da','#9486bf'], extra:'glow'},
+];
+function themeUnlocked(T){ return (save.unlocked || 1) > T.ch * CHAPTER; }
+function curTheme(){ return THEMES.find(T => T.id === save.aqTheme && themeUnlocked(T)) || THEMES[0]; }
+function drawThemeBack(T, st, t){
+  if(!T.extra) return;
+  ctx.save();
+  if(T.extra === 'kelp'){
+    const n = Math.max(5, Math.round(aqW / 80));
+    for(let i=0;i<n;i++){
+      const bx = aqW * ((i + 0.2 + (i*37 % 10)/25) / n), h = aqH * (0.45 + (i*13 % 7)/20);
+      ctx.strokeStyle = i % 2 ? 'rgba(10,90,60,.45)' : 'rgba(8,70,50,.5)'; ctx.lineWidth = 10 + (i%3)*3; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(bx, st + 8);
+      for(let k=1;k<=10;k++){ ctx.lineTo(bx + Math.sin(t*0.6 + k*0.55 + i)*(6 + k*1.6), st + 8 - h*k/10); }
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(20,110,70,.4)';
+      for(let k=2;k<=9;k+=2){ const ly = st + 8 - h*k/10, lx = bx + Math.sin(t*0.6 + k*0.55 + i)*(6 + k*1.6); ctx.beginPath(); ctx.ellipse(lx + 10, ly, 12, 4, 0.5 + Math.sin(t+k)*0.2, 0, Math.PI*2); ctx.fill(); }
+    }
+  } else if(T.extra === 'coral'){
+    const cols = ['rgba(255,120,170,.38)','rgba(255,170,90,.35)','rgba(190,120,255,.35)'];
+    const n = Math.max(4, Math.round(aqW / 95));
+    for(let i=0;i<n;i++){
+      const bx = aqW * ((i + 0.5) / n) + Math.sin(i*3)*20, sc = 0.9 + (i%3)*0.35;
+      ctx.strokeStyle = cols[i % 3]; ctx.lineCap = 'round';
+      const br = (x0, y0, a, len, w, d) => { const x1 = x0 + Math.cos(a)*len, y1 = y0 + Math.sin(a)*len; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke(); if(d>0){ br(x1,y1,a-0.45,len*0.72,w*0.72,d-1); br(x1,y1,a+0.5,len*0.7,w*0.72,d-1); } };
+      br(bx, st + 6, -Math.PI/2 + Math.sin(t*0.3+i)*0.05, 46*sc, 16*sc, 3);
+      ctx.fillStyle = cols[(i+1) % 3]; ctx.beginPath(); ctx.ellipse(bx + 40*sc, st, 34*sc, 22*sc, 0, Math.PI, 0); ctx.fill();
+    }
+  } else if(T.extra === 'wreck'){
+    const bx = aqW*0.68, by = st + 4, sc = clamp(aqW/390, 0.8, 1.4);
+    ctx.fillStyle = 'rgba(4,28,48,.55)';
+    ctx.save(); ctx.translate(bx, by); ctx.rotate(-0.12); ctx.scale(sc, sc);
+    ctx.beginPath(); ctx.moveTo(-130,-40); ctx.lineTo(120,-56); ctx.lineTo(96,-6); ctx.quadraticCurveTo(0,14,-110,-6); ctx.closePath(); ctx.fill();
+    ctx.fillRect(-60,-200,8,160); ctx.fillRect(30,-170,7,124);
+    ctx.beginPath(); ctx.moveTo(-52,-190); ctx.lineTo(-52,-110); ctx.lineTo(10,-126); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  } else if(T.extra === 'glow'){
+    ctx.fillStyle = 'rgba(30,20,80,.55)';
+    [[0.12,90],[0.3,140],[0.78,170],[0.92,110]].forEach(([fx, h]) => { const bx = aqW*fx; ctx.beginPath(); ctx.moveTo(bx-28, st+8); ctx.lineTo(bx-8, st-h); ctx.lineTo(bx+6, st-h*0.7); ctx.lineTo(bx+26, st+8); ctx.closePath(); ctx.fill(); });
+    for(let i=0;i<26;i++){
+      const px = (i*97 % 100)/100 * aqW + Math.sin(t*0.4 + i)*14, py = aqH*0.15 + ((i*53) % 70)/100 * (st - aqH*0.15) + Math.cos(t*0.5 + i*2)*10;
+      const a = 0.35 + 0.35*Math.sin(t*1.6 + i*1.7);
+      const gg = ctx.createRadialGradient(px, py, 0, px, py, 9); gg.addColorStop(0, 'rgba(180,255,240,' + a.toFixed(2) + ')'); gg.addColorStop(1, 'rgba(180,255,240,0)');
+      ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(px, py, 9, 0, Math.PI*2); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
 
 const aq = $('#aqCanvas');
 const ctx = aq.getContext('2d');
@@ -99,6 +162,7 @@ function makeSwimmer(def){
 function drawFish(c, def, x, y, dir, phase, size, alpha=1, tilt=0){
   c.save();
   c.translate(x, y); c.scale(dir * size, size); if(tilt) c.rotate(tilt); c.globalAlpha = alpha;
+  if(def.glow){ const gg = c.createRadialGradient(0,0,4,0,0,62); gg.addColorStop(0,'rgba(255,240,140,.35)'); gg.addColorStop(1,'rgba(255,240,140,0)'); c.fillStyle = gg; c.beginPath(); c.arc(0,0,62,0,Math.PI*2); c.fill(); }
   const wag = Math.sin(phase) * 0.35;
   const L = 34, H = def.shape==='round' ? 22 : def.shape==='big' ? 24 : 16;
   // stjärtfena
@@ -195,6 +259,34 @@ function drawDeco(c, id, x, base, s, t){
     c.strokeStyle = '#6b4226'; c.lineWidth = 4; c.beginPath(); c.moveTo(-20,-32); c.lineTo(-26,-80); c.stroke();
     c.fillStyle = 'rgba(240,240,230,.85)'; c.beginPath(); c.moveTo(-25,-76); c.lineTo(-25,-44); c.lineTo(-4,-50); c.closePath(); c.fill();
     c.restore();
+  } else if(id === 'jattemussla'){
+    const op = 0.25 + 0.5 * Math.max(0, Math.sin(t*0.6 + x));
+    const shell = (flip) => { c.save(); c.scale(1, flip); c.beginPath(); c.moveTo(-36,0); c.quadraticCurveTo(-38,-30,0,-34); c.quadraticCurveTo(38,-30,36,0); c.closePath();
+      const gg = c.createLinearGradient(0,-34,0,0); gg.addColorStop(0,'#9fd8f0'); gg.addColorStop(1,'#4f8fc0'); c.fillStyle = gg; c.fill(); c.strokeStyle = '#2f5f8a'; c.lineWidth = 2.5; c.stroke();
+      c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 2; for(let i=-3;i<=3;i++){ c.beginPath(); c.moveTo(i*3,-32); c.lineTo(i*11,-2); c.stroke(); } c.restore(); };
+    c.save(); c.translate(0,-6); shell(1); c.restore();
+    const gl = c.createRadialGradient(0,-14,1,0,-14,22); gl.addColorStop(0,'rgba(255,255,255,'+(0.5*op+0.2)+')'); gl.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle = gl; c.beginPath(); c.arc(0,-14,22,0,Math.PI*2); c.fill();
+    const pg = c.createRadialGradient(-3,-17,1,0,-14,8); pg.addColorStop(0,'#fff'); pg.addColorStop(1,'#e4d2f2'); c.fillStyle = pg; c.beginPath(); c.arc(0,-14,7,0,Math.PI*2); c.fill();
+    c.save(); c.translate(0,-8); c.rotate(-op*0.9); c.translate(0,0); c.scale(1,-1); c.translate(0,0); shell(1); c.restore();
+  } else if(id === 'vulkan'){
+    const vg = c.createLinearGradient(0,-48,0,0); vg.addColorStop(0,'#7a5a4a'); vg.addColorStop(1,'#4a352c'); c.fillStyle = vg;
+    c.beginPath(); c.moveTo(-40,0); c.quadraticCurveTo(-22,-20,-10,-46); c.lineTo(10,-46); c.quadraticCurveTo(22,-20,40,0); c.closePath(); c.fill();
+    c.fillStyle = '#ff9a4a'; c.beginPath(); c.ellipse(0,-46,10,3.5,0,0,Math.PI*2); c.fill();
+    c.fillStyle = 'rgba(255,170,90,.35)'; c.beginPath(); c.moveTo(-6,-44); c.lineTo(-12,-20); c.lineTo(-4,-30); c.closePath(); c.fill();
+    const ph = (t*0.7 + x*0.01) % 3;
+    if(ph < 1.2){ c.strokeStyle = 'rgba(230,250,255,.8)'; c.lineWidth = 1.6; for(let i=0;i<5;i++){ const k = (ph*1.4 + i*0.22) % 1.2; c.beginPath(); c.arc(Math.sin(i*2+t*3)*6, -50 - k*70, 3 + i%3*2, 0, Math.PI*2); c.stroke(); } }
+  } else if(id === 'stjarnsten'){
+    c.fillStyle = '#8a95a3'; c.beginPath(); c.moveTo(-42,0); c.quadraticCurveTo(-44,-30,-14,-40); c.quadraticCurveTo(18,-48,36,-26); c.quadraticCurveTo(46,-10,42,0); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.ellipse(-12,-30,16,6,-0.3,0,Math.PI*2); c.fill();
+    const star = (sx, sy, r, col, rot) => { c.save(); c.translate(sx, sy); c.rotate(rot); c.fillStyle = col; c.beginPath(); for(let i=0;i<10;i++){ const a = -Math.PI/2 + i*Math.PI/5, rr = i%2 ? r*0.45 : r; c.lineTo(Math.cos(a)*rr, Math.sin(a)*rr); } c.closePath(); c.fill(); c.restore(); };
+    star(-16,-34,11,'#ff9f2e',0.2); star(18,-30,9,'#ff7fb0',-0.3); star(30,-8,7,'#ffd93b',0.5);
+  } else if(id === 'fyr'){
+    c.fillStyle = '#6f7a88'; c.beginPath(); c.ellipse(0,0,30,8,0,0,Math.PI*2); c.fill();
+    for(let i=0;i<5;i++){ c.fillStyle = i%2 ? '#e8404f' : '#f8f8f8'; const y0 = -i*16, w0 = 14 - i*1.5, w1 = 14 - (i+1)*1.5; c.beginPath(); c.moveTo(-w0, y0); c.lineTo(-w1, y0-16); c.lineTo(w1, y0-16); c.lineTo(w0, y0); c.closePath(); c.fill(); }
+    c.fillStyle = '#ffe97a'; c.fillRect(-7,-96,14,14); c.fillStyle = '#3a4a5a'; c.beginPath(); c.moveTo(-10,-96); c.lineTo(0,-108); c.lineTo(10,-96); c.closePath(); c.fill();
+    const ang = t*1.4 + x*0.01, dir = Math.cos(ang);
+    const bg = c.createLinearGradient(0,-89, dir*120, -89); bg.addColorStop(0,'rgba(255,240,150,.55)'); bg.addColorStop(1,'rgba(255,240,150,0)');
+    c.fillStyle = bg; c.beginPath(); c.moveTo(0,-89); c.lineTo(dir*120, -89 - 22*Math.abs(dir)); c.lineTo(dir*120, -89 + 22*Math.abs(dir)); c.closePath(); c.fill();
   }
   c.restore();
 }
@@ -242,11 +334,8 @@ function aqDraw(ts){
 
   // 1. Djupare vattenskikt
   const g = ctx.createLinearGradient(0,0,0,aqH);
-  g.addColorStop(0,'#72e4ff');
-  g.addColorStop(0.14,'#38bde9');
-  g.addColorStop(0.45,'#1584c4');
-  g.addColorStop(0.78,'#0b5490');
-  g.addColorStop(1,'#073968');
+  const TH = curTheme();
+  [0, 0.14, 0.45, 0.78, 1].forEach((o, i) => g.addColorStop(o, TH.water[i]));
   ctx.fillStyle = g; ctx.fillRect(0,0,aqW,aqH);
 
   // 2. Skimrande vattenyta högst upp
@@ -291,13 +380,14 @@ function aqDraw(ts){
   }
   ctx.restore();
 
-  // 4. Bakgrundssilhuetter (avlägsen sandrygg + vajande sjögräs för djup)
+  // 4. Bakgrundssilhuetter (temats egna former, avlägsen sandrygg + vajande sjögräs för djup)
+  drawThemeBack(TH, st, t);
   ctx.save();
-  ctx.fillStyle = 'rgba(7,58,98,0.38)';
+  ctx.fillStyle = TH.sil;
   ctx.beginPath(); ctx.moveTo(0, st - 6);
   for(let x=0;x<=aqW+24;x+=24) ctx.lineTo(x, st - 10 + Math.sin(x*0.012 + 1.1)*9 + Math.cos(x*0.024)*4);
   ctx.lineTo(aqW, aqH); ctx.lineTo(0, aqH); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = 'rgba(12,92,126,0.34)'; ctx.lineCap = 'round';
+  ctx.strokeStyle = TH.weed; ctx.lineCap = 'round';
   const weedCount = Math.max(6, Math.round(aqW / 75));
   for(let i=0;i<weedCount;i++){
     const wx = aqW * ((i + 0.45) / weedCount);
@@ -313,7 +403,7 @@ function aqDraw(ts){
 
   // 5. Bakre sanddyn (så dekorationerna står stadigt i sanden)
   const backSandG = ctx.createLinearGradient(0, st - 8, 0, aqH);
-  backSandG.addColorStop(0,'#d8ba7c'); backSandG.addColorStop(1,'#b5904e');
+  backSandG.addColorStop(0,TH.sandBack[0]); backSandG.addColorStop(1,TH.sandBack[1]);
   ctx.fillStyle = backSandG;
   ctx.beginPath(); ctx.moveTo(0, st + 4);
   for(let x=0;x<=aqW+20;x+=20) ctx.lineTo(x, st - 2 + Math.sin(x*0.016 + 2.2)*6);
@@ -332,9 +422,9 @@ function aqDraw(ts){
 
   // 7. Främre sandbotten med kaustik, småsten och snäckor
   const sandG = ctx.createLinearGradient(0, st, 0, aqH);
-  sandG.addColorStop(0,'#f5dfa9');
-  sandG.addColorStop(0.45,'#e4c786');
-  sandG.addColorStop(1,'#c69f59');
+  sandG.addColorStop(0,TH.sand[0]);
+  sandG.addColorStop(0.45,TH.sand[1]);
+  sandG.addColorStop(1,TH.sand[2]);
   ctx.fillStyle = sandG;
   ctx.beginPath(); ctx.moveTo(0, st + 12);
   for(let x=0;x<=aqW+18;x+=18) ctx.lineTo(x, st + 6 + Math.sin(x*0.019)*5 + Math.cos(x*0.037)*2);
