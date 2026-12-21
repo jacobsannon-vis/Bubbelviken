@@ -155,7 +155,7 @@ function showLevelStart(){
   d.innerHTML = '<div class="ls-card"><div class="ls-title">Bana ' + (G.level+1) + '</div><div class="ls-goals">' + goals + '</div><div class="ls-moves">' + G.moves + ' drag</div></div>';
   $('#game').appendChild(d);
   const hide = () => { if(!d.parentNode) return; d.classList.add('out'); setTimeout(() => d.remove(), 350); };
-  d.addEventListener('pointerdown', hide);
+  document.addEventListener('pointerdown', hide, {once: true, capture: true});
   setTimeout(hide, 1900);
 }
 
