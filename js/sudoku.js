@@ -10,11 +10,15 @@ function sdkEnsure(){ for(const k in SDK_KEY_FIELDS){ if(save[k] === undefined) 
 // 1 = bara enkla steg (enda möjliga siffra i en ruta / enda plats i en rad, kolumn eller ruta)
 // 2 = kräver dessutom kandidat-tekniker (par och "pekande" siffror i en ruta)
 const SDK_LEVELS = {
-  latt:  { name: 'Lätt',  n: 6, br: 3, bc: 2, tech: 1, credits: 1, label: 'Lätt 6×6' },
+  latt:  { name: 'Lätt',  n: 6, br: 2, bc: 3, tech: 1, credits: 1, label: 'Lätt 6×6' },
   medel: { name: 'Medel', n: 9, br: 3, bc: 3, tech: 1, credits: 1, label: 'Medel 9×9' },
   svar:  { name: 'Svår',  n: 9, br: 3, bc: 3, tech: 2, credits: 2, label: 'Svår 9×9' }
 };
 sdkEnsure();
+// v3.3.3 gjorde 6×6 med 3 rader × 2 kolumner en kort stund. Byt ut sådana mot vanliga 2 rader × 3 kolumner.
+function sdkDropOld6(S){ return S && S.n === 6 && S.br === 3 ? null : S; }
+save.sudoku = sdkDropOld6(save.sudoku);
+if(save.sudokuParked) save.sudokuParked.latt = sdkDropOld6(save.sudokuParked.latt) || undefined;
 
 function sdkShuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 // Gamla sparade sudoku (4×4) saknar storlek – då är det 4×4 med 2×2-rutor.
