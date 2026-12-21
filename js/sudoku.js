@@ -10,7 +10,7 @@ function sdkEnsure(){ for(const k in SDK_KEY_FIELDS){ if(save[k] === undefined) 
 // 1 = bara enkla steg (enda möjliga siffra i en ruta / enda plats i en rad, kolumn eller ruta)
 // 2 = kräver dessutom kandidat-tekniker (par och "pekande" siffror i en ruta)
 const SDK_LEVELS = {
-  latt:  { name: 'Lätt',  n: 6, br: 2, bc: 3, tech: 1, credits: 1, label: 'Lätt 6×6' },
+  latt:  { name: 'Lätt',  n: 6, br: 3, bc: 2, tech: 1, credits: 1, label: 'Lätt 6×6' },
   medel: { name: 'Medel', n: 9, br: 3, bc: 3, tech: 1, credits: 1, label: 'Medel 9×9' },
   svar:  { name: 'Svår',  n: 9, br: 3, bc: 3, tech: 2, credits: 2, label: 'Svår 9×9' }
 };
@@ -18,7 +18,8 @@ sdkEnsure();
 
 function sdkShuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 // Gamla sparade sudoku (4×4) saknar storlek – då är det 4×4 med 2×2-rutor.
-function sdkDims(S){ const n = S && S.n || 4; return n === 9 ? {n, br:3, bc:3} : n === 6 ? {n, br:2, bc:3} : {n:4, br:2, bc:2}; }
+// Rutornas form sparas i sudokut (br × bc). Äldre 6×6 utan sparad form hade 2 rader × 3 kolumner.
+function sdkDims(S){ const n = S && S.n || 4; if(S && S.br && S.bc) return {n, br:S.br, bc:S.bc}; return n === 9 ? {n, br:3, bc:3} : n === 6 ? {n, br:2, bc:3} : {n:4, br:2, bc:2}; }
 
 // Grannar (samma rad, kolumn eller ruta) för varje storlek, beräknas en gång.
 const sdkGeoCache = {};
@@ -149,7 +150,7 @@ function sdkMake(L){
 function sdkGenerate(level){
   const id = SDK_LEVELS[level] ? level : (save.sudokuLevel || 'medel'), L = SDK_LEVELS[id];
   const { puzzle, solution } = sdkMake(L);
-  return { level: id, n: L.n, puzzle, solution, grid: puzzle.slice(), notes: new Array(L.n * L.n).fill(0), mistakes: 0 };
+  return { level: id, n: L.n, br: L.br, bc: L.bc, puzzle, solution, grid: puzzle.slice(), notes: new Array(L.n * L.n).fill(0), mistakes: 0 };
 }
 function sdkNew(level){ sdkEnsure(); save.sudoku = sdkGenerate(level || save.sudokuLevel); sdkSel = -1; persist(); }
 
