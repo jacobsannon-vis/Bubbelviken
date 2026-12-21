@@ -26,7 +26,7 @@ function pieceSVG(t, sp){
     const star = (x,y) => '<path d="M'+x+' '+(y-8)+' L'+(x+2.5)+' '+(y-2.5)+' L'+(x+8)+' '+y+' L'+(x+2.5)+' '+(y+2.5)+' L'+x+' '+(y+8)+' L'+(x-2.5)+' '+(y+2.5)+' L'+(x-8)+' '+y+' L'+(x-2.5)+' '+(y-2.5)+' Z" fill="#fff" stroke="#d63c8f" stroke-width="2" stroke-linejoin="round"/>';
     front = '<g class="sp-pulse"><circle cx="50" cy="51" r="45" fill="none" stroke="#ff6fb5" stroke-width="3.5" opacity=".85"/>'+star(12,12)+star(88,12)+star(12,90)+star(88,90)+'</g>';
   }
-  return '<svg viewBox="0 0 100 100" aria-hidden="true">'+back+PIECES[t].svg+front+'</svg>';
+  return '<svg viewBox="0 0 100 100" aria-hidden="true">'+back+'<g class="pb pb'+t+'">'+PIECES[t].svg+'</g>'+front+'</svg>';
 }
 function bombSVG(){
   let rays = '';
