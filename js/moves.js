@@ -4,6 +4,7 @@
 /* ---------------- Matchlogik ---------------- */
 function popPiece(p){
   const el = els.get(p.id);
+  if(el && el.dataset.r != null){ try{ fxBurstCell(+el.dataset.r, +el.dataset.c, p.t, !!p.sp || p.t === BOMB || p.t === STONE); }catch(e){} }
   if(el){ el.classList.remove('sel','hint'); el.classList.add('pop'); setTimeout(() => el.remove(), 260); els.delete(p.id); }
 }
 
@@ -22,6 +23,10 @@ function clearAt(r, c, cleared, queue, bySpecial){
 function activateSpecial(s, cleared, queue, bombColor){
   const {r,c,p} = s;
   sfx.special();
+  if(isBomb(p) || p.sp === 'x' || p.sp === 'a') fxShake(1);
+  if(p.sp === 'h') comboFlash(new Set([r]), new Set());
+  else if(p.sp === 'v') comboFlash(new Set(), new Set([c]));
+  else if(p.sp === 'x') comboFlash(new Set([r]), new Set([c]));
   if(isBomb(p)){
     const col = bombColor != null ? bombColor : mostCommonType();
     for(let rr=0;rr<ROWS;rr++) for(let cc=0;cc<COLS;cc++){ const q=G.board[rr][cc]; if(q && q.t===col) clearAt(rr,cc,cleared,queue,true); }
@@ -88,6 +93,9 @@ async function resolveMatches(runs, pref){
         spot = free.length ? free[Math.floor(free.length/2)] : null;
       }
     }
+    // poäng som flyger upp från mitten av matchningen
+    { const arr = [...cells].map(k => [Math.floor(k/COLS), k%COLS]); const mr = arr.reduce((a,x)=>a+x[0],0)/arr.length, mc = arr.reduce((a,x)=>a+x[1],0)/arr.length;
+      scoreText(mr, mc, '+' + (cells.size * 10 * (1 + G.combo))); }
     if(make && spot){
       created.push({r:spot[0], c:spot[1], t, ...make});
       cleared.delete(key(spot[0], spot[1]));
@@ -122,6 +130,8 @@ async function applyClears(cleared, queue, created, bombColorFirst){
     const np = m.bomb ? {id:uid++, t:BOMB, sp:null} : {id:uid++, t:m.t, sp:m.sp};
     b[m.r][m.c] = np;
     const el = makePieceEl(np); pos(el, m.r, m.c);
+    el.classList.add('born'); setTimeout(() => el.classList.remove('born'), 500);
+    try{ fxSpecialCell(m.r, m.c); sfx.create(); }catch(e){}
     if(cleanSand(m.r, m.c)) sandChanged = true;
   });
   // stenblock och fisknät som träffats
@@ -184,8 +194,12 @@ async function settle(pref){
     await resolveMatches(runs, pref);
     pref = null;
     G.combo++;
-    if(G.combo === 2) banner('Kedja!', 800);
-    else if(G.combo >= 3) banner('Fantastiskt!', 800);
+    if(G.combo >= 2){
+      const words = ['', '', 'Kedja!', 'Snyggt!', 'Fantastiskt!', 'Otroligt!', 'Bubbelmästare!'];
+      banner(words[Math.min(G.combo, words.length-1)] + ' ×' + G.combo, 850);
+      sfx.chain(G.combo);
+      if(G.combo >= 4) fxShake(1);
+    }
   }
   G.combo = 0;
 }
@@ -237,7 +251,7 @@ async function trySwap(r1,c1,r2,c2){
     const cleared = new Map(), queue = [];
     if(isBomb(A) && isBomb(B)){
       for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) clearAt(r,c,cleared,queue,true);
-      banner('Bubbelstorm!', 900);
+      banner('Bubbelstorm!', 900); fxShake(2);
     } else {
       const bomb = isBomb(A) ? A : B, other = isBomb(A) ? B : A;
       const br = isBomb(A) ? r2 : r1, bcc = isBomb(A) ? c2 : c1;
@@ -284,7 +298,7 @@ async function trySwap(r1,c1,r2,c2){
     }
     rows.forEach(r => { if(r>=0 && r<ROWS) for(let c=0;c<COLS;c++) clearAt(r,c,cleared,queue,true); });
     cols.forEach(c => { if(c>=0 && c<COLS) for(let r=0;r<ROWS;r++) clearAt(r,c,cleared,queue,true); });
-    banner(name, 900); sfx.combo(); comboFlash(rows, cols);
+    banner(name, 900); sfx.combo(); comboFlash(rows, cols); fxShake(2);
     G.moves--;
     await applyClears(cleared, queue, [], null);
     await settle(null);
@@ -393,16 +407,19 @@ function winLevel(movesLeft){
   save.coins += reward;
   save.stars[G.level] = Math.max(save.stars[G.level]||0, stars);
   const boosterTxt = levelBoosterReward(G.level, first);
+  const prevUnlocked = save.unlocked;
   const nextUnlocked = G.level + 2 > save.unlocked && G.level + 1 < LEVEL_COUNT;
   if(G.level + 2 > save.unlocked) save.unlocked = Math.min(LEVEL_COUNT, G.level + 2);
+  const themeTxt = themeUnlockText(prevUnlocked);
   persist(); updateCoins();
-  sfx.win();
+  sfx.win(); fxConfetti();
   const last = G.level + 1 >= LEVEL_COUNT;
   modal('<h2>Banan klar!</h2>' +
-    '<div class="stars">' + '★'.repeat(stars) + '<span style="color:#c9d6df">' + '★'.repeat(3-stars) + '</span></div>' +
+    '<div class="stars">' + [0,1,2].map(i => '<span class="' + (i < stars ? 'st-on' : 'st-off') + '" style="animation-delay:' + (0.25 + i*0.3) + 's">★</span>').join('') + '</div>' +
     '<p>' + G.score + ' poäng · ' + movesLeft + ' drag kvar</p>' +
     '<div class="reward"><span class="coin"></span>+' + reward + ' mynt</div>' +
     (boosterTxt ? '<div class="reward">' + boosterTxt + '</div>' : '') +
+    (themeTxt ? '<div class="reward" style="font-size:18px">' + themeTxt + '</div>' : '') +
     (first ? '' : '<p style="font-size:13px;opacity:.7">Du har klarat banan förut, därför blir belöningen mindre.</p>') +
     (nextUnlocked ? '<p>Bana ' + (G.level+2) + ' är upplåst!</p>' : '') +
     '<div class="row">' +

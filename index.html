@@ -18,6 +18,7 @@
 </head>
 <body>
 <div id="app">
+  <div id="bgFx" aria-hidden="true"><span class="ray"></span><span class="ray"></span><span class="ray"></span><span class="b" style="left:6%;width:10px;height:10px;animation-duration:14s;animation-delay:-2s"></span><span class="b" style="left:15%;width:6px;height:6px;animation-duration:11s;animation-delay:-7s"></span><span class="b" style="left:24%;width:14px;height:14px;animation-duration:17s;animation-delay:-11s"></span><span class="b" style="left:37%;width:8px;height:8px;animation-duration:13s;animation-delay:-4s"></span><span class="b" style="left:48%;width:5px;height:5px;animation-duration:10s;animation-delay:-9s"></span><span class="b" style="left:58%;width:12px;height:12px;animation-duration:16s;animation-delay:-1s"></span><span class="b" style="left:66%;width:7px;height:7px;animation-duration:12s;animation-delay:-6s"></span><span class="b" style="left:77%;width:16px;height:16px;animation-duration:19s;animation-delay:-13s"></span><span class="b" style="left:86%;width:9px;height:9px;animation-duration:14s;animation-delay:-3s"></span><span class="b" style="left:93%;width:6px;height:6px;animation-duration:11s;animation-delay:-8s"></span></div>
 
   <!-- START -->
   <section class="screen active" id="home">
@@ -69,7 +70,7 @@
   <!-- AQUARIUM -->
   <section class="screen" id="akvarium">
     <canvas id="aqCanvas"></canvas>
-    <div class="aq-top"><button class="iconbtn" data-go="home" aria-label="Tillbaka">←</button><span class="lvl-head">Mitt akvarium</span><span class="coins"><span class="coin"></span><span data-coins>0</span></span></div>
+    <div class="aq-top"><button class="iconbtn" data-go="home" aria-label="Tillbaka">←</button><span class="lvl-head">Mitt akvarium</span><button class="iconbtn" id="btnTheme" aria-label="Välj tema">🎨</button><span class="coins"><span class="coin"></span><span data-coins>0</span></span></div>
     <div class="aq-tip" id="aqTip">Tryck i vattnet för att mata fiskarna</div>
     <button type="button" class="aq-clam" id="aqClam"></button>
     <div class="aq-bottom"><button class="btn gray" id="btnAqEdit">✋ Ordna</button><button class="btn" id="btnShop">🛒 Butik</button><button class="btn blue" id="btnAqPlay">Spela</button></div>
@@ -109,6 +110,7 @@
 <script src="./js/levels.js"></script>
 <script src="./js/engine.js"></script>
 <script src="./js/board.js"></script>
+<script src="./js/fx.js"></script>
 <script src="./js/moves.js"></script>
 <script src="./js/aquarium.js"></script>
 <script src="./js/sudoku.js"></script>

@@ -352,3 +352,59 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 #btnHammer.empty{opacity:.55}
 #btnHammer.on{outline:3px solid #fff;outline-offset:2px;background:linear-gradient(180deg,#ffd45e,#f39c12);box-shadow:0 4px 0 #b56f05}
 .board.hammer-mode{outline:3px dashed rgba(255,230,120,.9);outline-offset:3px;cursor:crosshair}
+
+/* v3.2: polerad grafik – bakgrund, bubblor, bräde, effekter */
+#app{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20400%20160%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M0%20120%20C60%20100%20110%20128%20170%20112%20C230%2096%20290%20124%20340%20108%20C370%2099%20390%20104%20400%20108%20L400%20160%20L0%20160Z%22%20fill%3D%22%2306406b%22%20opacity%3D%22.55%22/%3E%3Cg%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20opacity%3D%22.45%22%3E%3Cpath%20d%3D%22M30%20130%20C20%20100%2044%2086%2032%2056%20C24%2036%2038%2022%2034%208%22%20stroke%3D%22%230b6a5a%22%20stroke-width%3D%227%22/%3E%3Cpath%20d%3D%22M48%20132%20C58%20108%2040%2092%2052%2070%20C60%2054%2050%2040%2056%2026%22%20stroke%3D%22%230e7a62%22%20stroke-width%3D%225%22/%3E%3Cpath%20d%3D%22M352%20126%20C342%2098%20366%2084%20354%2060%20C346%2042%20358%2030%20352%2016%22%20stroke%3D%22%230b6a5a%22%20stroke-width%3D%227%22/%3E%3Cpath%20d%3D%22M372%20128%20C380%20108%20366%2094%20376%2076%22%20stroke%3D%22%230e7a62%22%20stroke-width%3D%225%22/%3E%3C/g%3E%3Cpath%20d%3D%22M0%20140%20C80%20124%20150%20146%20220%20134%20C290%20122%20340%20142%20400%20132%20L400%20160%20L0%20160Z%22%20fill%3D%22%23042f52%22%20opacity%3D%22.7%22/%3E%3C/svg%3E") bottom/100% 22% no-repeat,radial-gradient(120% 60% at 50% -10%,rgba(190,245,255,.55),rgba(190,245,255,0) 60%),linear-gradient(180deg,#3cc0ee 0%,#1687c2 42%,#0a5589 78%,#073e6b 100%)}
+.screen{background:transparent;z-index:1}
+#bgFx{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+#bgFx .ray{position:absolute;top:-10%;width:22%;height:85%;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0));transform-origin:top center;filter:blur(6px);animation:raySway 9s ease-in-out infinite alternate}
+#bgFx .ray:nth-child(1){left:8%;transform:rotate(14deg)}
+#bgFx .ray:nth-child(2){left:42%;width:14%;transform:rotate(8deg);animation-delay:-3s}
+#bgFx .ray:nth-child(3){left:70%;transform:rotate(18deg);animation-delay:-6s}
+@keyframes raySway{from{opacity:.55;translate:-12px 0}to{opacity:1;translate:12px 0}}
+#bgFx .b{position:absolute;bottom:-30px;border-radius:50%;border:1.5px solid rgba(230,250,255,.55);background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.7) 0 18%,rgba(255,255,255,.06) 22%);animation:bgBub linear infinite}
+@keyframes bgBub{0%{transform:translate(0,0)}25%{transform:translate(8px,-28vh)}50%{transform:translate(-6px,-56vh)}75%{transform:translate(7px,-84vh)}100%{transform:translate(0,-115vh)}}
+#app.land-akvarium #bgFx{display:none}
+@media (prefers-reduced-motion: reduce){#bgFx .b,#bgFx .ray{animation:none}#bgFx .b{display:none}}
+#fxCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:55}
+.board{background:radial-gradient(120% 100% at 50% 0%,rgba(120,210,255,.28),rgba(3,40,75,.5) 70%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35),inset 0 10px 30px rgba(255,255,255,.08),0 0 0 4px rgba(10,70,120,.45),0 10px 24px rgba(0,20,50,.45)}
+.cellbg{border-radius:10px}
+.cellbg.a{background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.05))}
+.cellbg.b{background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,.1))}
+.piece.born svg{animation:born .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes born{0%{transform:scale(.3) rotate(-25deg)}100%{transform:scale(1) rotate(0)}}
+.piece.pop svg{transform:scale(1.4);opacity:.9}
+.float.score{font-size:22px;color:#fff6b0;-webkit-text-stroke:1px rgba(120,70,0,.55);text-shadow:0 2px 0 #b56f05,0 4px 8px rgba(0,0,0,.35);animation:scoreUp .95s cubic-bezier(.2,.8,.3,1) forwards;z-index:6}
+@keyframes scoreUp{0%{opacity:0;transform:translate(-50%,-30%) scale(.5)}20%{opacity:1;transform:translate(-50%,-60%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-170%) scale(1)}}
+.board-wrap.shake1{animation:shake1 .35s}
+.board-wrap.shake2{animation:shake2 .42s}
+@keyframes shake1{0%,100%{translate:0 0}20%{translate:-3px 2px}40%{translate:3px -2px}60%{translate:-2px 1px}80%{translate:2px 0}}
+@keyframes shake2{0%,100%{translate:0 0}15%{translate:-7px 3px}30%{translate:6px -4px}45%{translate:-5px 2px}60%{translate:4px -2px}80%{translate:-2px 1px}}
+.banner{background:linear-gradient(180deg,rgba(20,110,180,.95),rgba(5,45,85,.95));box-shadow:0 8px 24px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.35);letter-spacing:.5px}
+.banner.show{animation:bannerIn .35s cubic-bezier(.3,1.7,.5,1)}
+@keyframes bannerIn{0%{transform:translate(-50%,-50%) scale(.4)}100%{transform:translate(-50%,-50%) scale(1)}}
+.modal .stars span{display:inline-block}
+.modal .stars .st-on{animation:starIn .5s cubic-bezier(.3,1.8,.5,1) backwards}
+.modal .stars .st-off{color:#c9d6df;text-shadow:none;animation:starIn .4s ease-out backwards}
+@keyframes starIn{0%{transform:scale(0) rotate(-60deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+.btn{position:relative;overflow:hidden}
+.btn::after{content:'';position:absolute;left:8%;right:8%;top:3px;height:42%;border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0));pointer-events:none}
+.hud-box{background:linear-gradient(180deg,#ffffff,#e4f4fd);border:2px solid rgba(255,255,255,.9)}
+.logo-fish{animation:logoBob 3.2s ease-in-out infinite}
+@keyframes logoBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(2deg)}}
+.title{background:linear-gradient(180deg,#ffffff 30%,#d6f4ff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #0a4f7a) drop-shadow(0 6px 8px rgba(0,0,0,.3));text-shadow:none}
+.lvl{transition:transform .15s}
+.lvl.next{animation:nextPulse 1.6s ease-in-out infinite}
+@keyframes nextPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.theme-list{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.theme-it{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 6px;border-radius:16px;background:#fff;border:2px solid #b9daee;color:var(--ink);font-weight:800;text-align:left}
+.theme-it.on{border-color:#3fae2a;background:#effbe9}
+.theme-it.locked{opacity:.55}
+.th-sw{width:54px;height:40px;border-radius:10px;flex:none;box-shadow:inset 0 0 0 2px rgba(0,0,0,.08)}
+.th-nm{flex:1;font-size:16px}
+.th-st{font-size:13px;opacity:.8}
+.aq-top .lvl-head{font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;text-align:center}
+@media (orientation: landscape) and (max-height: 560px) {
+  /* Ordna-knappen under Butik-knappen så mitten av akvariet hålls fri */
+  .aq-bottom #btnAqEdit{position:absolute;left:calc(env(safe-area-inset-left) + 14px);top:calc(100% + 4px)}
+}

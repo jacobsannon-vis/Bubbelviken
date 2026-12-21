@@ -1,0 +1,118 @@
+/* Bubbelviken – Effekter (v3.2): partiklar, ringar, skak och konfetti på en egen canvas över allt. */
+'use strict';
+
+const fxCv = document.createElement('canvas');
+fxCv.id = 'fxCanvas';
+fxCv.setAttribute('aria-hidden', 'true');
+$('#app').appendChild(fxCv);
+const fxc = fxCv.getContext('2d');
+const fxParts = [];
+let fxRunning = false, fxLast = 0, fxW = 0, fxH = 0, fxDpr = 1;
+const fxCalm = (() => { try{ return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } })();
+// Färg per pjässort (samma ordning som PIECES)
+const FX_COLORS = [
+  ['#bdf0ff','#58c8f2','#ffffff'],   // bubblor
+  ['#ffc6dc','#ff7fb0','#fff0f6'],   // snäckor
+  ['#ffd28a','#ff9f2e','#fff3d6'],   // sjöstjärnor
+  ['#f3e6ff','#c9a2ec','#ffffff'],   // pärlor
+  ['#b8f5c4','#4cc46a','#eaffef'],   // tång
+  ['#ffb3ba','#e8404f','#fff0f1'],   // koraller
+];
+function fxResize(){
+  const r = $('#app').getBoundingClientRect();
+  fxDpr = Math.min(window.devicePixelRatio || 1, 2);
+  fxW = r.width; fxH = r.height;
+  fxCv.width = Math.round(fxW * fxDpr); fxCv.height = Math.round(fxH * fxDpr);
+  fxc.setTransform(fxDpr, 0, 0, fxDpr, 0, 0);
+}
+window.addEventListener('resize', fxResize);
+fxResize();
+
+function fxAdd(p){
+  if(fxParts.length > 420) fxParts.splice(0, fxParts.length - 420);
+  p.age = 0; fxParts.push(p);
+  if(!fxRunning){ fxRunning = true; fxLast = performance.now(); requestAnimationFrame(fxFrame); }
+}
+function fxCellXY(r, c){
+  const b = boardEl.getBoundingClientRect(), a = $('#app').getBoundingClientRect();
+  return [b.left - a.left + (c + 0.5) * cell, b.top - a.top + (r + 0.5) * cell];
+}
+function fxColors(t){ return t >= 0 && t < FX_COLORS.length ? FX_COLORS[t] : t === STONE ? ['#cfd8de','#7f8d98','#ffffff'] : ['#fff27a','#ff9fc4','#7fdcff']; }
+
+// Pjäs försvinner: gnistor i pjäsens färg + en liten ring
+function fxBurst(x, y, t, big){
+  const col = fxColors(t);
+  const n = fxCalm ? 4 : (big ? 16 : 9);
+  for(let i=0;i<n;i++){
+    const a = Math.random() * Math.PI * 2, sp = (big ? 140 : 90) + Math.random() * 110;
+    fxAdd({k:'dot', x, y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp - 40, r: 2 + Math.random()*3.2, col: col[i % 3], life: 0.45 + Math.random()*0.35, g: 260});
+  }
+  if(!fxCalm && Math.random() < 0.7) fxAdd({k:'star', x: x + (Math.random()-.5)*cell*.5, y: y + (Math.random()-.5)*cell*.5, r: 5 + Math.random()*5, col: '#ffffff', life: 0.45, rot: Math.random()*3});
+  fxAdd({k:'ring', x, y, r: cell*0.2, r2: cell*(big ? 0.95 : 0.6), col: col[1], life: 0.32, w: big ? 4 : 2.5});
+}
+function fxBurstCell(r, c, t, big){ const [x, y] = fxCellXY(r, c); fxBurst(x, y, t, big); }
+// Ny specialpjäs: stor glittrande ring
+function fxSpecialCell(r, c){
+  const [x, y] = fxCellXY(r, c);
+  fxAdd({k:'ring', x, y, r: cell*0.3, r2: cell*1.6, col: '#fff3a0', life: 0.5, w: 5});
+  if(!fxCalm) for(let i=0;i<8;i++){ const a = i*Math.PI/4; fxAdd({k:'star', x: x + Math.cos(a)*cell*0.55, y: y + Math.sin(a)*cell*0.55, r: 6, col: '#fff7c2', life: 0.6, rot: a, vx: Math.cos(a)*60, vy: Math.sin(a)*60}); }
+}
+// Uppstigande bubblor från en punkt
+function fxBubbles(x, y, n){
+  for(let i=0;i<(fxCalm ? 2 : n);i++) fxAdd({k:'bub', x: x + (Math.random()-.5)*30, y, vx: (Math.random()-.5)*20, vy: -60 - Math.random()*90, r: 3 + Math.random()*6, col: 'rgba(230,250,255,.85)', life: 1 + Math.random()*0.8, g: -20, ph: Math.random()*6});
+}
+// Skaka brädet vid stora smällar
+function fxShake(level){
+  if(fxCalm) return;
+  const w = $('.board-wrap'); if(!w) return;
+  w.classList.remove('shake1','shake2'); void w.offsetWidth;
+  w.classList.add(level >= 2 ? 'shake2' : 'shake1');
+  setTimeout(() => w.classList.remove('shake1','shake2'), 420);
+}
+// Vinst: konfetti och bubblor över hela skärmen
+function fxConfetti(){
+  const cols = ['#ffd45e','#7ed957','#5cc8ff','#ff8fbf','#c9a2ec','#ffb347','#ffffff'];
+  const n = fxCalm ? 20 : 120;
+  for(let i=0;i<n;i++){
+    fxAdd({k:'conf', x: Math.random()*fxW, y: -20 - Math.random()*fxH*0.4, vx: (Math.random()-.5)*80, vy: 120 + Math.random()*160, w: 6 + Math.random()*6, h: 9 + Math.random()*8, rot: Math.random()*6, vr: (Math.random()-.5)*10, col: cols[i % cols.length], life: 2.6 + Math.random()*1.4, g: 30, ph: Math.random()*6});
+  }
+  for(let i=0;i<(fxCalm ? 4 : 24);i++) fxAdd({k:'bub', x: Math.random()*fxW, y: fxH + 10, vx: 0, vy: -120 - Math.random()*160, r: 4 + Math.random()*10, col: 'rgba(230,250,255,.8)', life: 3, g: -10, ph: Math.random()*6});
+}
+
+function fxStarPath(x, y, r, rot){
+  fxc.beginPath();
+  for(let i=0;i<8;i++){ const a = rot + i*Math.PI/4, rr = i % 2 ? r*0.32 : r; fxc.lineTo(x + Math.cos(a)*rr, y + Math.sin(a)*rr); }
+  fxc.closePath();
+}
+function fxFrame(ts){
+  const dt = Math.min(0.05, (ts - fxLast) / 1000 || 0.016); fxLast = ts;
+  if(fxCv.width !== Math.round(fxW * fxDpr) || !fxW) fxResize();
+  fxc.clearRect(0, 0, fxW, fxH);
+  for(let i=fxParts.length-1;i>=0;i--){
+    const p = fxParts[i];
+    p.age += dt;
+    const f = p.age / p.life;
+    if(f >= 1){ fxParts.splice(i, 1); continue; }
+    if(p.vx != null){ p.x += p.vx*dt; p.y += p.vy*dt; }
+    if(p.g) p.vy += p.g*dt;
+    fxc.globalAlpha = p.k === 'conf' ? Math.min(1, (1 - f) * 3) : 1 - f*f;
+    if(p.k === 'dot'){
+      fxc.fillStyle = p.col; fxc.beginPath(); fxc.arc(p.x, p.y, p.r * (1 - f*0.5), 0, Math.PI*2); fxc.fill();
+    } else if(p.k === 'ring'){
+      fxc.strokeStyle = p.col; fxc.lineWidth = p.w * (1 - f); fxc.beginPath(); fxc.arc(p.x, p.y, p.r + (p.r2 - p.r) * (1 - (1-f)*(1-f)), 0, Math.PI*2); fxc.stroke();
+    } else if(p.k === 'star'){
+      fxc.fillStyle = p.col; fxStarPath(p.x, p.y, p.r * Math.sin(Math.PI * Math.min(1, f*1.2)), (p.rot||0) + f*2); fxc.fill();
+    } else if(p.k === 'bub'){
+      p.x += Math.sin(p.age*4 + p.ph) * 18 * dt;
+      fxc.strokeStyle = p.col; fxc.lineWidth = 1.6; fxc.beginPath(); fxc.arc(p.x, p.y, p.r, 0, Math.PI*2); fxc.stroke();
+      fxc.fillStyle = 'rgba(255,255,255,.55)'; fxc.beginPath(); fxc.arc(p.x - p.r*0.35, p.y - p.r*0.35, p.r*0.25, 0, Math.PI*2); fxc.fill();
+    } else if(p.k === 'conf'){
+      p.rot += p.vr*dt; p.x += Math.sin(p.age*3 + p.ph) * 40 * dt;
+      fxc.save(); fxc.translate(p.x, p.y); fxc.rotate(p.rot); fxc.scale(1, Math.abs(Math.cos(p.age*5 + p.ph)) * 0.8 + 0.2);
+      fxc.fillStyle = p.col; fxc.fillRect(-p.w/2, -p.h/2, p.w, p.h); fxc.restore();
+    }
+  }
+  fxc.globalAlpha = 1;
+  if(fxParts.length) requestAnimationFrame(fxFrame);
+  else { fxRunning = false; fxc.clearRect(0, 0, fxW, fxH); }
+}

@@ -168,4 +168,26 @@ $('#btnAqEdit').addEventListener('click', () => {
   if(!aqEdit && !decoLayout().length){ toast('Köp dekorationer i butiken först, sedan kan du ordna dem här.'); return; }
   setAqEdit(!aqEdit);
 });
+/* ---------------- Akvarieteman ---------------- */
+function openThemes(){
+  const cur = curTheme().id;
+  let h = '<h2>Välj tema</h2><p>Nya teman låses upp när du når nästa kapitel.</p><div class="theme-list">';
+  THEMES.forEach(T => {
+    const ok = themeUnlocked(T);
+    const sw = 'background:linear-gradient(180deg,' + T.water[0] + ',' + T.water[2] + ' 60%,' + T.water[4] + ' 85%,' + T.sand[1] + ' 86%)';
+    h += '<button type="button" class="theme-it' + (T.id === cur ? ' on' : '') + (ok ? '' : ' locked') + '" data-m="theme:' + T.id + '"><span class="th-sw" style="' + sw + '"></span><span class="th-nm">' + T.name + '</span><span class="th-st">' + (T.id === cur ? '✓ Valt' : ok ? 'Välj' : '🔒 Kapitel ' + (T.ch + 1)) + '</span></button>';
+  });
+  modal(h + '</div><div class="row"><button class="btn" data-m="close">Klar</button></div>');
+}
+function pickTheme(id){
+  const T = THEMES.find(x => x.id === id); if(!T) return;
+  if(!themeUnlocked(T)){ toast('Nå kapitel ' + (T.ch + 1) + ' för att låsa upp ' + T.name); return; }
+  save.aqTheme = id; persist(); sfx.buy(); toast('Nytt tema: ' + T.name);
+}
+$('#btnTheme').addEventListener('click', () => { if(aqEdit) setAqEdit(false); openThemes(); });
+// Text till vinstrutan när ett nytt tema låses upp
+function themeUnlockText(prevUnlocked){
+  const T = THEMES.find(x => x.ch > 0 && prevUnlocked <= x.ch * CHAPTER && themeUnlocked(x));
+  return T ? '🎨 Nytt akvarietema: ' + T.name + '!' : '';
+}
 rwEnsure();

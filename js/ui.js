@@ -68,8 +68,10 @@ $('#modal').addEventListener('click', e => {
   else if(m === 'jump'){ doJump(); }
   else if(m === 'resume') {}
   else if(m === 'gift'){ claimDailyGift(); }
+  else if(m.indexOf('theme:') === 0){ pickTheme(m.slice(6)); }
   else if(m === 'plus5'){ continuePlus5(); }
-  else if(m === 'sound'){ save.sound = !save.sound; persist(); openSettings(); }
+  else if(m === 'sound'){ save.sound = !save.sound; persist(); if(save.sound) startMusic(); else stopMusic(); openSettings(); }
+  else if(m === 'music'){ save.music = save.music === false; persist(); if(musicOn()) startMusic(); else stopMusic(); openSettings(); }
   else if(m === 'reset'){ modal('<h2>Börja om?</h2><p>Alla mynt, banor, fiskar och dekorationer tas bort.</p><div class="row"><button class="btn" style="background:linear-gradient(180deg,#ff8a80,#e0463a);box-shadow:0 4px 0 #9c241b" data-m="reset2">Ja, börja om</button><button class="btn gray" data-m="close">Avbryt</button></div>'); }
   else if(m === 'reset2'){ save = defaults(); persist(); updateCoins(); syncSwimmers(); show('home'); toast('Spelet är återställt'); }
   else if(m === 'sudokuShop'){ show('shop'); }
@@ -129,6 +131,7 @@ function openSettings(){
   let opts = ''; for(let i=1;i<=maxJump;i++) opts += '<option value="' + i + '"' + (i === Math.min(save.unlocked, LEVEL_COUNT) ? ' selected' : '') + '>Bana ' + i + '</option>';
   modal('<h2>Inställningar</h2><p>Bubbelviken sparar automatiskt, även mitt i en bana.</p><div class="row">' +
     '<button class="btn blue" data-m="sound">Ljud: ' + (save.sound ? 'på' : 'av') + '</button>' +
+    (save.sound ? '<button class="btn blue" data-m="music">Musik: ' + (save.music !== false ? 'på' : 'av') + '</button>' : '') +
     '<div style="display:flex;gap:8px;align-items:center"><select id="jumpSel" style="flex:1;min-height:44px;font-size:17px;border-radius:12px;border:2px solid #9cc6e0;padding:0 8px;color:#0b3550;background:#fff">' + opts + '</select><button class="btn small" data-m="jump">Hoppa dit</button></div>' +
     '<button class="btn blue" data-m="export">Visa spelkod (spara framsteg)</button>' +
     '<textarea id="importBox" placeholder="Klistra in en spelkod här" style="width:100%;height:60px;font-size:13px;border-radius:12px;border:2px solid #9cc6e0;padding:8px;color:#0b3550"></textarea>' +

@@ -30,7 +30,7 @@ function renderShop(){
   bar.innerHTML = '<div class="txt"><b>Så funkar köp:</b> Varje sak kostar <b>mynt</b> (från banorna) <b>+ 1 olåst köp</b> (från sudoku).<div class="sb-stat"><span>Du har: <span class="coin sm"></span> ' + save.coins + ' mynt</span><span>·</span><span>' + (cred > 0 ? '🔓 ' : '🔒 ') + credTxt + '</span></div></div><button class="btn small blue" id="btnSudoku">' + (hasWip ? 'Fortsätt sudoku' : 'Lös sudoku') + '</button>';
   const list = $('#shopList'); list.innerHTML = '';
   const items = shopTab === 'fish' ? FISH : DECO;
-  items.forEach(it => {
+  items.slice().sort((a, b) => a.price - b.price).forEach(it => {
     const owned = shopTab === 'fish' ? (save.fish[it.id]||0) : (save.deco[it.id]||0);
     const row = document.createElement('div'); row.className = 'item';
     const pic = document.createElement('div'); pic.className = 'pic';
