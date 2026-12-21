@@ -464,3 +464,19 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   .ls-title{font-size:24px}
   .ls-goal svg{width:38px;height:38px}
 }
+
+/* v3.3.1: Liggande på iPhone – håll knapparna en bit från överkanten.
+   Överst i liggande läge fångar iOS första trycket (statusfält/systemgest, Safaris verktygsfält),
+   så knapparna flyttas ner och blir större. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .screen{padding-top:calc(env(safe-area-inset-top) + 18px)}
+  #game.screen.active{padding-top:calc(env(safe-area-inset-top) + 18px)}
+  #sudoku.screen.active{padding-top:calc(env(safe-area-inset-top) + 18px)}
+  .aq-top{padding-top:calc(env(safe-area-inset-top) + 18px)}
+  .topbar .iconbtn,.aq-top .iconbtn{width:50px;height:50px;min-width:50px;min-height:50px;font-size:24px}
+  .topbar .iconbtn::after,.aq-top .iconbtn::after{inset:-10px -10px -14px -10px}
+  .chap-nav button{width:50px;height:50px}
+  .aq-clam{top:calc(env(safe-area-inset-top) + 80px)}
+}
+/* Startkortet får aldrig fånga tryck (t.ex. på tillbaka-knappen) */
+.lvl-start{pointer-events:none}
