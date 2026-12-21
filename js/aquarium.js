@@ -1,0 +1,471 @@
+/* Bubbelviken – Akvariet: fiskar, dekorationer och canvas-ritning. */
+'use strict';
+
+/* ---------------- Akvarium ---------------- */
+const FISH = [
+  {id:'solfenan', name:'Solfenan', price:0, desc:'Den glada startfisken.', body:'#ffb347', belly:'#ffd79a', fin:'#ff8a1f', shape:'round'},
+  {id:'blavinge', name:'Blåvinge', price:80, desc:'Snabbsimmare med blå fenor.', body:'#3d8bff', belly:'#a9ccff', fin:'#1f5fd1', shape:'slim'},
+  {id:'rosenkorall', name:'Rosenkorallen', price:120, desc:'Rosa och nyfiken.', body:'#ff7fb0', belly:'#ffc6dc', fin:'#e04c88', shape:'round'},
+  {id:'randis', name:'Randis', price:160, desc:'Gul med lila ränder.', body:'#ffd93b', belly:'#fff1a8', fin:'#f0b400', shape:'slim', stripes:'#8d4bd6'},
+  {id:'smaragden', name:'Smaragden', price:220, desc:'Glittrar som en ädelsten.', body:'#2fc28a', belly:'#a5f0cf', fin:'#1b8a60', shape:'round', spots:'#d6fff0'},
+  {id:'nattpärlan', name:'Nattpärlan', price:300, desc:'Mörkblå med lysande prickar.', body:'#2b3a78', belly:'#5566b0', fin:'#1a2452', shape:'slim', spots:'#8ff7ff'},
+  {id:'kungafenan', name:'Kungafenan', price:420, desc:'Stor, lila och ståtlig.', body:'#9b59d0', belly:'#d7b4f2', fin:'#f2c230', shape:'big', crown:true},
+  {id:'mango', name:'Mango', price:520, desc:'Orange med långa slöjfenor.', body:'#ff8c42', belly:'#ffd0a8', fin:'#ff5e3a', shape:'fancy'},
+];
+const DECO = [
+  {id:'tang', name:'Sjötång', price:40, desc:'Vajar mjukt i vattnet.'},
+  {id:'snäcka', name:'Snäckskal', price:60, desc:'Ett rosa snäckskal.'},
+  {id:'sten', name:'Mossiga stenar', price:70, desc:'Tre stenar med mossa.'},
+  {id:'korall', name:'Korallbuske', price:110, desc:'Röd korall att gömma sig i.'},
+  {id:'anemon', name:'Havsanemon', price:140, desc:'Lila anemon som viftar.'},
+  {id:'kista', name:'Skattkista', price:200, desc:'Öppnas ibland och släpper bubblor.'},
+  {id:'slott', name:'Bubbelslott', price:320, desc:'Ett litet slott med torn.'},
+  {id:'vrak', name:'Miniatyrvrak', price:450, desc:'Ett sjunket skepp med hål.'},
+];
+const MAX_PER_KIND = 3;
+
+const aq = $('#aqCanvas');
+const ctx = aq.getContext('2d');
+let aqW = 0, aqH = 0, dpr = 1;
+const swimmers = []; // levande fiskar
+const bits = []; // fiskmat
+const bubbles = [];
+let aqRunning = false, lastT = 0, aqTime = 0;
+
+function resizeAq(){
+  const r = aq.getBoundingClientRect();
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  aqW = r.width; aqH = r.height;
+  aq.width = Math.round(aqW*dpr); aq.height = Math.round(aqH*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+function sandTop(){ return aqH - Math.max(70, aqH*0.13); }
+
+function syncSwimmers(){
+  // Bygg lista utifrån sparade fiskar
+  const want = [];
+  FISH.forEach(f => { const n = save.fish[f.id]||0; for(let i=0;i<n;i++) want.push(f); });
+  // behåll befintliga där det går
+  const keep = [];
+  const pool = swimmers.slice();
+  want.forEach(f => {
+    const idx = pool.findIndex(s => s.def.id === f.id);
+    if(idx >= 0){ keep.push(pool.splice(idx,1)[0]); }
+    else keep.push(makeSwimmer(f));
+  });
+  swimmers.length = 0; swimmers.push(...keep);
+}
+function pickFishTarget(s, top, bot){
+  const mx = clamp(aqW * 0.12, 46, 92);
+  const spanX = Math.max(40, aqW - mx * 2);
+  const spanY = Math.max(30, bot - top);
+  const minDx = Math.min(spanX * 0.45, 130);
+  let tx = mx + Math.random() * spanX;
+  for(let k = 0; k < 5 && Math.abs(tx - s.x) < minDx; k++){
+    tx = mx + Math.random() * spanX;
+  }
+  if(Math.abs(tx - s.x) < minDx){
+    tx = s.x < aqW * 0.5 ? clamp(aqW - mx - Math.random() * spanX * 0.25, mx, aqW - mx) : clamp(mx + Math.random() * spanX * 0.25, mx, aqW - mx);
+  }
+  s.tx = tx;
+  s.ty = top + Math.random() * spanY;
+}
+function makeSwimmer(def){
+  const top = aqH*0.15, bot = sandTop() - 32;
+  const dir = Math.random() < .5 ? -1 : 1;
+  const baseSp = def.shape==='big' ? 22 : def.shape==='slim' ? 32 : 26;
+  const speed = baseSp + Math.random() * 14;
+  const sw = {
+    def,
+    x: clamp(50 + Math.random()*Math.max(40, aqW-100), 40, Math.max(40, aqW-40)),
+    y: top + Math.random()*Math.max(40, bot-top),
+    vx: dir * speed * 0.7,
+    vy: 0,
+    dir,
+    facing: dir,
+    tilt: 0,
+    turnCd: 0,
+    speed,
+    phase: Math.random()*6.28,
+    bobPhase: Math.random()*6.28,
+    tx: null,
+    ty: null,
+    size: (def.shape==='big'? 1.35 : def.shape==='slim'? 0.95 : 1) * (0.9+Math.random()*0.2)
+  };
+  if(aqW > 0 && aqH > 0) pickFishTarget(sw, top, bot);
+  return sw;
+}
+
+function drawFish(c, def, x, y, dir, phase, size, alpha=1, tilt=0){
+  c.save();
+  c.translate(x, y); c.scale(dir * size, size); if(tilt) c.rotate(tilt); c.globalAlpha = alpha;
+  const wag = Math.sin(phase) * 0.35;
+  const L = 34, H = def.shape==='round' ? 22 : def.shape==='big' ? 24 : 16;
+  // stjärtfena
+  c.save(); c.translate(-L*0.85, 0); c.rotate(wag);
+  c.fillStyle = def.fin;
+  if(def.shape === 'fancy'){
+    c.beginPath(); c.moveTo(0,0); c.quadraticCurveTo(-L*0.9,-H*1.6,-L*1.5,-H*0.6); c.quadraticCurveTo(-L*1.1,0,-L*1.5,H*0.8); c.quadraticCurveTo(-L*0.8,H*1.5,0,0); c.fill();
+  } else {
+    c.beginPath(); c.moveTo(0,0); c.lineTo(-L*0.6,-H*0.8); c.quadraticCurveTo(-L*0.4,0,-L*0.6,H*0.8); c.closePath(); c.fill();
+  }
+  c.restore();
+  // rygg- och bukfena
+  c.fillStyle = def.fin;
+  c.beginPath(); c.moveTo(-L*0.3,-H*0.8); c.quadraticCurveTo(0,-H*(def.shape==='fancy'?2.0:1.5), L*0.35,-H*0.75); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(-L*0.2,H*0.75); c.quadraticCurveTo(0,H*(def.shape==='fancy'?1.8:1.35), L*0.25,H*0.7); c.closePath(); c.fill();
+  // kropp
+  c.fillStyle = def.body;
+  c.beginPath(); c.ellipse(0, 0, L, H, 0, 0, Math.PI*2); c.fill();
+  c.save(); c.beginPath(); c.ellipse(0, 0, L, H, 0, 0, Math.PI*2); c.clip();
+  c.fillStyle = def.belly; c.beginPath(); c.ellipse(L*0.1, H*0.55, L*0.8, H*0.5, 0, 0, Math.PI*2); c.fill();
+  if(def.stripes){ c.fillStyle = def.stripes; [-0.45,-0.1,0.25].forEach(k => { c.beginPath(); c.ellipse(L*k, 0, L*0.08, H, 0.15, 0, Math.PI*2); c.fill(); }); }
+  if(def.spots){ c.fillStyle = def.spots; [[-0.5,-0.3],[-0.2,0.1],[-0.35,0.35],[0.05,-0.35],[0.1,0.3],[-0.6,0.15]].forEach(([a,b]) => { c.beginPath(); c.arc(L*a, H*b, 2.6, 0, Math.PI*2); c.fill(); }); }
+  c.restore();
+  // bröstfena
+  c.fillStyle = def.fin; c.globalAlpha *= .9;
+  c.save(); c.translate(L*0.05, H*0.2); c.rotate(Math.sin(phase*1.3)*0.3 + 0.4);
+  c.beginPath(); c.ellipse(0, H*0.25, L*0.25, H*0.18, 0.3, 0, Math.PI*2); c.fill(); c.restore();
+  c.globalAlpha = alpha;
+  // öga
+  c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.ellipse(-L*0.05, -H*0.36, L*0.65, H*0.28, -0.06, 0, Math.PI*2); c.fill();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(L*0.58, -H*0.25, H*0.26, 0, Math.PI*2); c.fill();
+  c.fillStyle = '#14243c'; c.beginPath(); c.arc(L*0.63, -H*0.25, H*0.14, 0, Math.PI*2); c.fill();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(L*0.67, -H*0.30, H*0.055, 0, Math.PI*2); c.fill();
+  // mun
+  c.strokeStyle = 'rgba(80,30,10,.6)'; c.lineWidth = 1.6; c.lineCap='round';
+  c.beginPath(); c.arc(L*0.86, H*0.15, H*0.18, 0.2, 1.4); c.stroke();
+  if(def.crown){ c.fillStyle = '#f2c230'; c.beginPath(); c.moveTo(-L*0.15,-H*0.95); c.lineTo(-L*0.1,-H*1.5); c.lineTo(0,-H*1.15); c.lineTo(L*0.1,-H*1.55); c.lineTo(L*0.2,-H*1.1); c.lineTo(L*0.25,-H*0.9); c.closePath(); c.fill(); }
+  c.restore();
+}
+
+// Dekorationer ritas med canvas
+function drawDeco(c, id, x, base, s, t){
+  c.save(); c.translate(x, base); c.scale(s, s);
+  const sway = Math.sin(t*1.2 + x) * 4;
+  if(id === 'tang'){
+    ['#2fae5e','#3fcf74','#24924c'].forEach((col,i) => {
+      c.strokeStyle = col; c.lineWidth = 9 - i*1.5; c.lineCap = 'round';
+      const ox = (i-1)*12;
+      c.beginPath(); c.moveTo(ox, 4);
+      for(let k=1;k<=8;k++){ const yy = -k*11; const xx = ox + Math.sin(t*1.3 + k*0.7 + i)*6 + sway*k/8; c.lineTo(xx, yy); }
+      c.stroke();
+    });
+  } else if(id === 'snäcka'){
+    c.fillStyle = '#ff9fc4'; c.strokeStyle = '#b83b6f'; c.lineWidth = 2.5;
+    c.beginPath(); c.moveTo(-26, 0); c.quadraticCurveTo(-30,-34, 0,-40); c.quadraticCurveTo(30,-34, 26, 0); c.closePath(); c.fill(); c.stroke();
+    c.strokeStyle = '#d4578a'; c.lineWidth = 2;
+    for(let i=-2;i<=2;i++){ c.beginPath(); c.moveTo(0,-38); c.lineTo(i*11, -2); c.stroke(); }
+    c.fillStyle = '#ffd3e4'; c.beginPath(); c.ellipse(0, 0, 30, 5, 0, 0, Math.PI*2); c.fill(); c.stroke();
+  } else if(id === 'sten'){
+    [[-20,0,22,15,'#7d8794'],[14,-2,26,18,'#8e97a3'],[-2,-16,18,13,'#6f7a88']].forEach(([a,b,rx,ry,col]) => { c.fillStyle = col; c.beginPath(); c.ellipse(a,b-ry*0.6,rx,ry,0,0,Math.PI*2); c.fill(); c.fillStyle='#4f9a55'; c.beginPath(); c.ellipse(a-rx*0.2,b-ry*1.2,rx*0.55,ry*0.28,0,0,Math.PI*2); c.fill(); });
+  } else if(id === 'korall'){
+    c.strokeStyle = '#e8404f'; c.lineCap = 'round'; c.lineJoin = 'round';
+    const branch = (x0,y0,ang,len,w,d) => { const x1 = x0 + Math.cos(ang)*len + sway*0.3, y1 = y0 + Math.sin(ang)*len; c.lineWidth = w; c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1,y1); c.stroke(); if(d>0){ branch(x1,y1, ang-0.5, len*0.7, w*0.7, d-1); branch(x1,y1, ang+0.45, len*0.72, w*0.7, d-1);} };
+    branch(0, 2, -Math.PI/2, 30, 11, 3);
+  } else if(id === 'anemon'){
+    c.fillStyle = '#c58bea'; c.beginPath(); c.moveTo(-16,0); c.quadraticCurveTo(-20,-26, -12,-30); c.lineTo(12,-30); c.quadraticCurveTo(20,-26, 16,0); c.closePath(); c.fill();
+    c.strokeStyle = '#b06fdd'; c.lineWidth = 5; c.lineCap = 'round';
+    for(let i=0;i<9;i++){ const a = -Math.PI + (i/8)*Math.PI; const bx = Math.cos(a)*10, by = -30 + Math.sin(a)*3; c.beginPath(); c.moveTo(bx, by); c.quadraticCurveTo(bx*1.8 + Math.sin(t*2+i)*4, by-16, bx*2.4 + Math.sin(t*2.4+i)*7, by - 26 + Math.abs(i-4)*2); c.stroke(); }
+    c.fillStyle = '#e3bdf7'; for(let i=0;i<9;i++){ const a = -Math.PI + (i/8)*Math.PI; const bx = Math.cos(a)*10; c.beginPath(); c.arc(bx*2.4 + Math.sin(t*2.4+i)*7, -30 - 26 + Math.abs(i-4)*2, 3.5, 0, Math.PI*2); c.fill(); }
+  } else if(id === 'kista'){
+    const open = (Math.sin(t*0.5 + 1) > 0.6);
+    if(open){ const gl = c.createRadialGradient(0,-26,2,0,-26,34); gl.addColorStop(0,'rgba(255,235,120,.9)'); gl.addColorStop(1,'rgba(255,235,120,0)'); c.fillStyle = gl; c.beginPath(); c.arc(0,-26,34,0,Math.PI*2); c.fill(); }
+    c.fillStyle = '#8b5a2b'; c.fillRect(-30, -26, 60, 26);
+    c.fillStyle = '#a06a34'; c.save(); c.translate(0,-26); if(open) c.rotate(-0.6); c.beginPath(); c.moveTo(-30,0); c.quadraticCurveTo(-30,-22,0,-22); c.quadraticCurveTo(30,-22,30,0); c.closePath(); c.fill();
+    c.strokeStyle = '#f2c230'; c.lineWidth = 3; c.strokeRect(-30,-21,60,21); c.restore();
+    c.strokeStyle = '#f2c230'; c.lineWidth = 3; c.strokeRect(-30,-26,60,26);
+    c.fillStyle = '#f2c230'; c.fillRect(-5,-30,10,10);
+  } else if(id === 'slott'){
+    c.fillStyle = '#f1d6a4'; c.strokeStyle = '#b8905a'; c.lineWidth = 2;
+    c.fillRect(-36,-50,20,50); c.strokeRect(-36,-50,20,50);
+    c.fillRect(16,-50,20,50); c.strokeRect(16,-50,20,50);
+    c.fillRect(-18,-40,36,40); c.strokeRect(-18,-40,36,40);
+    c.fillStyle = '#e26d5c';
+    [[-38,-50,24],[-20,-40,40],[14,-50,24]].forEach(([a,b,w]) => { c.beginPath(); c.moveTo(a,b); c.lineTo(a+w/2,b-20); c.lineTo(a+w,b); c.closePath(); c.fill(); });
+    c.fillStyle = '#4a6f8f'; c.beginPath(); c.moveTo(-8,0); c.lineTo(-8,-18); c.arc(0,-18,8,Math.PI,0); c.lineTo(8,0); c.closePath(); c.fill();
+    [[-26,-36],[26,-36]].forEach(([a,b]) => { c.beginPath(); c.arc(a,b,4,0,Math.PI*2); c.fill(); });
+    c.strokeStyle = '#555'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0,-60); c.lineTo(0,-74); c.stroke();
+    c.fillStyle = '#ffd93b'; c.beginPath(); c.moveTo(0,-74); c.lineTo(12,-70); c.lineTo(0,-66); c.closePath(); c.fill();
+  } else if(id === 'vrak'){
+    c.save(); c.rotate(-0.08);
+    c.fillStyle = '#7a4b2a'; c.beginPath(); c.moveTo(-52,-30); c.lineTo(50,-34); c.lineTo(38,-4); c.quadraticCurveTo(0,6,-40,-4); c.closePath(); c.fill();
+    c.fillStyle = '#5e3720'; c.fillRect(-50,-24,100,4);
+    c.fillStyle = '#1d2b3a'; c.beginPath(); c.ellipse(8,-14,9,7,0,0,Math.PI*2); c.fill();
+    c.strokeStyle = '#6b4226'; c.lineWidth = 4; c.beginPath(); c.moveTo(-20,-32); c.lineTo(-26,-80); c.stroke();
+    c.fillStyle = 'rgba(240,240,230,.85)'; c.beginPath(); c.moveTo(-25,-76); c.lineTo(-25,-44); c.lineTo(-4,-50); c.closePath(); c.fill();
+    c.restore();
+  }
+  c.restore();
+}
+
+function decoLayout(){
+  const list = [];
+  DECO.forEach(d => { const n = save.deco[d.id]||0; for(let i=0;i<n;i++) list.push(d.id); });
+  const n = list.length;
+  return list.map((id, i) => ({ id, x: n === 1 ? aqW*0.5 : aqW*0.1 + (aqW*0.8) * (i/(n-1)), s: clamp(aqW/390, 0.8, 1.3) }));
+}
+
+function aqFrame(ts){
+  if(!aqRunning) return;
+  try{ aqDraw(ts); }catch(err){ logError(err); }
+  if(aqRunning) requestAnimationFrame(aqFrame);
+}
+function aqDraw(ts){
+  if(!aqW || !aqH) { resizeAq(); if(!aqW || !aqH) return; }
+  const dt = Math.min(0.05, (ts - lastT)/1000 || 0.016); lastT = ts; aqTime += dt;
+  const t = aqTime;
+  const st = sandTop();
+  ctx.clearRect(0,0,aqW,aqH);
+
+  // 1. Djupare vattenskikt
+  const g = ctx.createLinearGradient(0,0,0,aqH);
+  g.addColorStop(0,'#72e4ff');
+  g.addColorStop(0.14,'#38bde9');
+  g.addColorStop(0.45,'#1584c4');
+  g.addColorStop(0.78,'#0b5490');
+  g.addColorStop(1,'#073968');
+  ctx.fillStyle = g; ctx.fillRect(0,0,aqW,aqH);
+
+  // 2. Skimrande vattenyta högst upp
+  ctx.save();
+  const surfG = ctx.createLinearGradient(0,0,0,26);
+  surfG.addColorStop(0,'rgba(225,253,255,0.42)');
+  surfG.addColorStop(1,'rgba(114,228,255,0)');
+  ctx.fillStyle = surfG;
+  ctx.beginPath(); ctx.moveTo(0,0);
+  for(let x=0;x<=aqW+24;x+=24){
+    const wy = 12 + Math.sin(x*0.028 + t*1.4)*3.5 + Math.cos(x*0.017 - t*0.9)*2;
+    ctx.lineTo(x, wy);
+  }
+  ctx.lineTo(aqW,0); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(235,254,255,0.45)'; ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  for(let x=0;x<=aqW+24;x+=24){
+    const wy = 8 + Math.sin(x*0.032 + t*1.6)*2.5;
+    if(x===0) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // 3. Mjuka, långsamt drivande ljusstrålar (god-rays)
+  ctx.save();
+  for(let i=0;i<5;i++){
+    const bx = aqW*(0.06 + i*0.22) + Math.sin(t*0.22 + i*1.7)*18;
+    const topW = 28 + (i%3)*14;
+    const botW = topW * 3.1;
+    const slant = 55 + i*10;
+    const rayH = Math.min(aqH, st + 35);
+    const rg = ctx.createLinearGradient(bx, 0, bx + slant*0.6, rayH);
+    const a = 0.085 + 0.035 * Math.sin(t*0.45 + i*2.1);
+    rg.addColorStop(0, 'rgba(220,253,255,' + a.toFixed(3) + ')');
+    rg.addColorStop(0.55, 'rgba(180,242,255,' + (a*0.45).toFixed(3) + ')');
+    rg.addColorStop(1, 'rgba(160,235,255,0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath();
+    ctx.moveTo(bx, 0); ctx.lineTo(bx + topW, 0);
+    ctx.lineTo(bx + slant + botW, rayH); ctx.lineTo(bx + slant, rayH);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+
+  // 4. Bakgrundssilhuetter (avlägsen sandrygg + vajande sjögräs för djup)
+  ctx.save();
+  ctx.fillStyle = 'rgba(7,58,98,0.38)';
+  ctx.beginPath(); ctx.moveTo(0, st - 6);
+  for(let x=0;x<=aqW+24;x+=24) ctx.lineTo(x, st - 10 + Math.sin(x*0.012 + 1.1)*9 + Math.cos(x*0.024)*4);
+  ctx.lineTo(aqW, aqH); ctx.lineTo(0, aqH); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(12,92,126,0.34)'; ctx.lineCap = 'round';
+  const weedCount = Math.max(6, Math.round(aqW / 75));
+  for(let i=0;i<weedCount;i++){
+    const wx = aqW * ((i + 0.45) / weedCount);
+    const wh = 42 + (i*29 % 46);
+    const sway = Math.sin(t*0.95 + i*1.3) * 10;
+    ctx.lineWidth = 4.5 - (i%2);
+    ctx.beginPath();
+    ctx.moveTo(wx, st + 6);
+    ctx.quadraticCurveTo(wx + sway*0.5, st - wh*0.5, wx + sway, st - wh);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 5. Bakre sanddyn (så dekorationerna står stadigt i sanden)
+  const backSandG = ctx.createLinearGradient(0, st - 8, 0, aqH);
+  backSandG.addColorStop(0,'#d8ba7c'); backSandG.addColorStop(1,'#b5904e');
+  ctx.fillStyle = backSandG;
+  ctx.beginPath(); ctx.moveTo(0, st + 4);
+  for(let x=0;x<=aqW+20;x+=20) ctx.lineTo(x, st - 2 + Math.sin(x*0.016 + 2.2)*6);
+  ctx.lineTo(aqW, aqH); ctx.lineTo(0, aqH); ctx.closePath(); ctx.fill();
+
+  // 6. Dekorationer (planterade på sandbotten)
+  const dl = decoLayout();
+  dl.forEach(d => drawDeco(ctx, d.id, d.x, st + 12, d.s, t));
+
+  // 7. Främre sandbotten med kaustik, småsten och snäckor
+  const sandG = ctx.createLinearGradient(0, st, 0, aqH);
+  sandG.addColorStop(0,'#f5dfa9');
+  sandG.addColorStop(0.45,'#e4c786');
+  sandG.addColorStop(1,'#c69f59');
+  ctx.fillStyle = sandG;
+  ctx.beginPath(); ctx.moveTo(0, st + 12);
+  for(let x=0;x<=aqW+18;x+=18) ctx.lineTo(x, st + 6 + Math.sin(x*0.019)*5 + Math.cos(x*0.037)*2);
+  ctx.lineTo(aqW, aqH); ctx.lineTo(0, aqH); ctx.closePath(); ctx.fill();
+
+  // Mjuk ljus-kaustik som glider över sanden
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,250,220,0.22)';
+  for(let i=0;i<6;i++){
+    const cx = ((aqW * (i/6) + t * (8 + (i%3)*3)) % (aqW + 90)) - 45;
+    const cy = st + 14 + (i%3)*6 + Math.sin(t*1.1 + i)*2;
+    ctx.beginPath(); ctx.ellipse(cx, cy, 24 + (i%2)*10, 4.5, 0, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+
+  // Sandkorn och mjuka småstenar
+  const sandH = Math.max(20, aqH - st - 16);
+  for(let i=0;i<22;i++){
+    const sx = ((i*137 + 31) % Math.max(1, Math.floor(aqW)));
+    const sy = st + 16 + ((i*67) % Math.max(8, Math.floor(sandH - 6)));
+    ctx.fillStyle = i%3===0 ? 'rgba(155,118,62,.32)' : 'rgba(255,244,210,.32)';
+    ctx.beginPath(); ctx.arc(sx, sy, 1.4 + (i%2)*0.7, 0, Math.PI*2); ctx.fill();
+  }
+  const pebbleCols = ['#b8a384','#9aa39c','#c99e7e','#8e9ea8'];
+  for(let i=0;i<7;i++){
+    const px = aqW * (0.08 + i*0.14) + ((i*23)%19 - 9);
+    const py = st + 20 + ((i*37) % Math.max(10, Math.floor(sandH * 0.55)));
+    ctx.fillStyle = pebbleCols[i % pebbleCols.length];
+    ctx.beginPath(); ctx.ellipse(px, py, 6 + (i%3)*2.5, 3.5 + (i%2), (i%3-1)*0.15, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.beginPath(); ctx.ellipse(px - 1.5, py - 1, 2.5, 1.2, 0, 0, Math.PI*2); ctx.fill();
+  }
+
+  // 8. Fiskar – lugn, mjuk styrfysik utan ryckiga vändningar
+  const top = Math.max(54, aqH*0.14), bot = Math.max(top + 36, st - 28);
+  const mx = clamp(aqW * 0.10, 42, 86);
+  const sc = clamp(aqW/390, 0.85, 1.28);
+  swimmers.forEach(s => {
+    if(s.vx == null){ s.vx = (s.dir||1) * s.speed * 0.7; s.vy = 0; s.facing = s.dir||1; s.tilt = 0; s.turnCd = 0; s.bobPhase = s.phase; }
+    if(s.turnCd > 0) s.turnCd -= dt;
+
+    // Leta närmaste matsmula
+    let target = null, bd = 1e9;
+    for(let i=0;i<bits.length;i++){
+      const b = bits[i];
+      if(b.y > st + 2) continue;
+      const d = Math.hypot(b.x - s.x, b.y - s.y);
+      if(d < bd){ bd = d; target = b; }
+    }
+
+    if(target && bd < 280){
+      const dx = target.x - s.x, dy = target.y - s.y;
+      const inv = bd > 1 ? 1 / bd : 0;
+      const approach = bd < 40 ? clamp(0.45 + bd / 75, 0.45, 1) : 1;
+      const sp = s.speed * 2.1 * approach;
+      const steer = Math.min(1, dt * 4.2);
+      s.vx += (dx * inv * sp - s.vx) * steer;
+      s.vy += (dy * inv * sp - s.vy) * steer;
+      if(bd < 24){
+        const bi = bits.indexOf(target);
+        if(bi >= 0) bits.splice(bi, 1);
+        sfx.blub();
+        for(let k=0;k<3;k++) bubbles.push({x:s.x + s.dir*26, y:s.y-6, r:2+Math.random()*3, v:28+Math.random()*22, w:Math.random()*6.28});
+        pickFishTarget(s, top, bot);
+      }
+    } else {
+      if(s.tx == null || s.tx < mx*0.5 || s.tx > aqW - mx*0.5 || s.ty < top || s.ty > bot || Math.hypot(s.tx - s.x, s.ty - s.y) < 38){
+        pickFishTarget(s, top, bot);
+      }
+      const dx = s.tx - s.x, dy = s.ty - s.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const cruise = s.speed * clamp(0.55 + dist / 140, 0.6, 1.05);
+      const steer = Math.min(1, dt * 2.1);
+      s.vx += ((dx / dist) * cruise - s.vx) * steer;
+      s.vy += ((dy / dist) * cruise * 0.7 - s.vy) * steer;
+    }
+
+    // Mjuk väggbuffert så fiskarna aldrig fastnar eller studsar hårt
+    if(s.x < mx) s.vx += (mx - s.x) * 2.2 * dt;
+    else if(s.x > aqW - mx) s.vx -= (s.x - (aqW - mx)) * 2.2 * dt;
+    if(s.y < top) s.vy += (top - s.y) * 2.5 * dt;
+    else if(s.y > bot) s.vy -= (s.y - bot) * 2.5 * dt;
+
+    // Uppdatera position med lätt vertikal gungning
+    s.x = clamp(s.x + s.vx * dt, 22, Math.max(22, aqW - 22));
+    s.y = clamp(s.y + (s.vy + Math.sin(t * 1.6 + s.bobPhase) * 4.5) * dt, top - 6, bot + 6);
+
+    // Hysteres + mjuk vändning så fisken aldrig fladdrar fram och tillbaka
+    if(s.turnCd <= 0){
+      if(s.dir === 1 && s.vx < -9){ s.dir = -1; s.turnCd = 0.65; }
+      else if(s.dir === -1 && s.vx > 9){ s.dir = 1; s.turnCd = 0.65; }
+    }
+    s.facing += (s.dir - s.facing) * Math.min(1, dt * 6.5);
+    const drawDir = Math.abs(s.facing) < 0.22 ? (s.facing >= 0 ? 0.22 : -0.22) : s.facing;
+
+    // Mjuk lutning efter vertikal rörelse
+    const wantTilt = clamp(s.vy / Math.max(28, Math.abs(s.vx) + 20) * 0.30, -0.26, 0.26);
+    s.tilt += (wantTilt - s.tilt) * Math.min(1, dt * 5);
+
+    const curSp = Math.hypot(s.vx, s.vy);
+    s.phase += dt * (3.6 + curSp * 0.085);
+    drawFish(ctx, s.def, s.x, s.y, drawDir, s.phase, s.size * sc, 1, s.tilt);
+  });
+
+  // 9. Fiskmat
+  bits.forEach(b => { b.y += 24*dt; b.x += Math.sin(t*2.6 + b.y*0.05)*6*dt; });
+  for(let i=bits.length-1;i>=0;i--) if(bits[i].y > st + 6) bits.splice(i,1);
+  bits.forEach(b => {
+    ctx.fillStyle = '#c98a3a'; ctx.beginPath(); ctx.arc(b.x, b.y, 3.3, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#f2c87d'; ctx.beginPath(); ctx.arc(b.x - 1, b.y - 1, 1.2, 0, Math.PI*2); ctx.fill();
+  });
+
+  // 10. Finare stigande bubblor med glanspunkt
+  if(Math.random() < dt*2.6) bubbles.push({x: 16 + Math.random()*Math.max(10, aqW-32), y: st + 14, r: 1.8+Math.random()*4.8, v: 24+Math.random()*32, w: Math.random()*6.28});
+  if(dl.some(d => d.id==='kista') && Math.random() < dt*1.8){ const k = dl.find(d => d.id==='kista'); bubbles.push({x: k.x + (Math.random()-.5)*18, y: st-16, r: 2+Math.random()*3.8, v: 28+Math.random()*16, w: Math.random()*6.28}); }
+  for(let i=bubbles.length-1;i>=0;i--){
+    const b = bubbles[i];
+    b.y -= b.v*dt;
+    b.x += Math.sin(t*2.1 + (b.w||0) + b.y*0.03)*9*dt;
+    if(b.y < 6){ bubbles.splice(i,1); continue; }
+    ctx.fillStyle = 'rgba(215,248,255,0.16)';
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.58)'; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI*2); ctx.stroke();
+    if(b.r >= 2.5){
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.beginPath(); ctx.arc(b.x - b.r*0.32, b.y - b.r*0.32, Math.max(0.8, b.r*0.24), 0, Math.PI*2); ctx.fill();
+    }
+  }
+
+  // 11. Svaga drivande ljuspartiklar i vattnet
+  ctx.save();
+  for(let i=0;i<20;i++){
+    const mxp = ((i*113 + t*(4 + (i%4)*1.5)) % Math.max(1, aqW));
+    const myp = 24 + ((i*79 + Math.sin(t*0.6 + i)*18 + st) % Math.max(40, st - 28));
+    const ma = 0.14 + 0.12 * Math.sin(t*1.2 + i*1.9);
+    ctx.fillStyle = 'rgba(220,252,255,' + ma.toFixed(3) + ')';
+    ctx.beginPath(); ctx.arc(mxp, myp, 1.1 + (i%2)*0.7, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+
+  if(bubbles.length > 260) bubbles.splice(0, bubbles.length - 260);
+  if(bits.length > 120) bits.splice(0, bits.length - 120);
+}
+function startAq(){ if(aqRunning) return; resizeAq(); syncSwimmers(); aqRunning = true; lastT = performance.now(); requestAnimationFrame(aqFrame); }
+function stopAq(){ aqRunning = false; }
+aq.addEventListener('pointerdown', e => {
+  const r = aq.getBoundingClientRect();
+  const x = e.clientX - r.left, y = e.clientY - r.top;
+  audio();
+  if(y < sandTop() + 10){ for(let k=0;k<3;k++) bits.push({x: x + (k-1)*7, y: y + k*3}); sfx.blub(); }
+});
+function relayoutAll(){
+  try{
+    if(aqRunning) resizeAq();
+    if(G && $('#game').classList.contains('active')){ layoutBoard(); renderAll(); }
+    if($('#sudoku').classList.contains('active')) sdkRender();
+  }catch(e){}
+}
+window.addEventListener('resize', relayoutAll);
+window.addEventListener('orientationchange', () => { relayoutAll(); setTimeout(relayoutAll, 150); setTimeout(relayoutAll, 450); });
+try{ if(window.visualViewport) window.visualViewport.addEventListener('resize', relayoutAll); }catch(e){}
+try{ const lmq = window.matchMedia('(orientation: landscape)'); if(lmq.addEventListener) lmq.addEventListener('change', () => { relayoutAll(); setTimeout(relayoutAll, 200); }); }catch(e){}

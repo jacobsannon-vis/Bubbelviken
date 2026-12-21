@@ -1,10 +1,20 @@
 /* Bubbelviken – offline-cache. Rör aldrig localStorage eller IndexedDB. */
-const CACHE_NAME = 'bubbelviken-v2.8';
-const PRECACHE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+// Höj versionen här samtidigt som APP_VERSION i js/pwa.js, annars får spelarna inte uppdateringen.
+const CACHE_NAME = 'bubbelviken-v2.9';
+// Allt spelet behöver för att fungera offline (flygplansläge). Lägg till nya filer här.
+const PRECACHE = [
+  './', './index.html', './manifest.webmanifest',
+  './icon-192.png', './icon-512.png', './apple-touch-icon.png',
+  './css/bubbelviken.css',
+  './js/util.js', './js/audio.js', './js/save.js', './js/pieces.js', './js/levels.js',
+  './js/engine.js', './js/board.js', './js/moves.js', './js/aquarium.js', './js/sudoku.js',
+  './js/shop.js', './js/ui.js', './js/main.js', './js/pwa.js', './js/debug.js'
+];
 
 self.addEventListener('install', event => {
   // Väntar tills användaren väljer "Uppdatera nu" (första installationen aktiveras direkt).
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(PRECACHE)));
+  // cache: 'reload' hämtar färska filer från servern (inte webbläsarens HTTP-cache), så alla filer kommer från samma version.
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(PRECACHE.map(u => new Request(u, { cache: 'reload' })))));
 });
 
 self.addEventListener('activate', event => {

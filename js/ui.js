@@ -1,0 +1,156 @@
+/* Bubbelviken – Navigering, startskärm, banval, dialogrutor och inställningar. */
+'use strict';
+
+/* ---------------- Navigering, modaler ---------------- */
+let current = 'home';
+function show(name){
+  current = name;
+  $$('.screen').forEach(s => s.classList.toggle('active', s.id === name));
+  try{ ['home','levels','game','akvarium','shop','sudoku'].forEach(n => $('#app').classList.toggle('land-' + n, n === name)); }catch(e){}
+  if(name === 'akvarium'){ startAq(); showAqTip(); } else stopAq();
+  if(name === 'home') renderHome();
+  if(name === 'levels') renderLevels();
+  if(name === 'shop'){ renderShop(); const sc = $('#shopScroll'); if(sc) sc.scrollTop = 0; }
+  updateCoins();
+}
+function renderHome(){
+  const lvl = Math.min(save.unlocked, LEVELS.length);
+  const allDone = LEVELS.every((_, i) => save.stars[i] > 0);
+  $('#homeLvl').textContent = lvl;
+  $('#btnPlay').innerHTML = allDone ? 'Spela bana ' + lvl + ' igen' : 'Spela bana <span id="homeLvl">' + lvl + '</span>';
+  const fishCount = Object.values(save.fish).reduce((a,b)=>a+b,0);
+  const done = Object.values(save.stars).filter(s => s>0).length;
+  $('#homeStats').textContent = done + ' av ' + LEVELS.length + ' banor klara · ' + fishCount + (fishCount===1 ? ' fisk' : ' fiskar') + ' i akvariet';
+}
+function renderLevels(){
+  const grid = $('#lvlGrid'); grid.innerHTML = '';
+  LEVELS.forEach((_, i) => {
+    const b = document.createElement('button');
+    const st = save.stars[i]||0;
+    const locked = i+1 > save.unlocked;
+    b.className = 'lvl' + (locked ? ' locked' : st ? ' done' : '') + (!locked && i+1 === save.unlocked && !st ? ' next' : '');
+    b.innerHTML = locked ? '🔒' : (i+1) + '<span class="stars">' + (st ? '★'.repeat(st) : '&nbsp;') + '</span>';
+    b.setAttribute('aria-label', 'Bana ' + (i+1) + (locked ? ', låst' : ''));
+    b.addEventListener('click', () => { if(locked){ toast('Klara bana ' + i + ' först'); return; } startLevel(i); });
+    grid.appendChild(b);
+  });
+}
+let tipTimer = null;
+function showAqTip(){ const t = $('#aqTip'); t.style.opacity = 1; clearTimeout(tipTimer); tipTimer = setTimeout(() => t.style.opacity = 0, 4000); }
+
+function modal(html){ $('#modal').innerHTML = html; $('#modalBg').classList.add('show'); }
+function closeModal(){ $('#modalBg').classList.remove('show'); }
+$('#modal').addEventListener('click', e => {
+  const b = e.target.closest('[data-m]'); if(!b) return;
+  const m = b.dataset.m;
+  closeModal();
+  if(m === 'next') startLevel(Math.min(G.level+1, LEVELS.length-1));
+  else if(m === 'retry') startLevel(G.level);
+  else if(m === 'aq') show('akvarium');
+  else if(m === 'levels') show('levels');
+  else if(m === 'quit'){ if(G) G.over = true; clearActiveGame(); show('levels'); }
+  else if(m === 'export'){ openExport(); }
+  else if(m === 'import'){ doImport(); }
+  else if(m === 'jump'){ doJump(); }
+  else if(m === 'resume') {}
+  else if(m === 'sound'){ save.sound = !save.sound; persist(); openSettings(); }
+  else if(m === 'reset'){ modal('<h2>Börja om?</h2><p>Alla mynt, banor, fiskar och dekorationer tas bort.</p><div class="row"><button class="btn" style="background:linear-gradient(180deg,#ff8a80,#e0463a);box-shadow:0 4px 0 #9c241b" data-m="reset2">Ja, börja om</button><button class="btn gray" data-m="close">Avbryt</button></div>'); }
+  else if(m === 'reset2'){ save = defaults(); persist(); updateCoins(); syncSwimmers(); show('home'); toast('Spelet är återställt'); }
+  else if(m === 'sudokuShop'){ show('shop'); }
+  else if(m === 'sudokuAgain'){ sdkNew(); show('sudoku'); sdkRender(); sdkMessage('', false); }
+  else if(m === 'close'){}
+  else if(m === 'fileSave'){ exportProgressFile(); }
+  else if(m === 'fileLoad'){ const fi = $('#progressFile'); if(fi){ fi.value = ''; fi.click(); } }
+  else if(m === 'install'){ openInstallGuide(); }
+});
+function encodeSave(){
+  const json = JSON.stringify(save);
+  const bytes = new TextEncoder().encode(json);
+  let bin = ''; bytes.forEach(b => bin += String.fromCharCode(b));
+  return 'BV1-' + btoa(bin);
+}
+function decodeSave(code){
+  code = String(code||'').trim().replace(/\s+/g,'');
+  if(code.indexOf('BV1-') !== 0) throw new Error('fel format');
+  const bin = atob(code.slice(4));
+  const bytes = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+function openExport(){
+  const code = encodeSave();
+  modal('<h2>Din spelkod</h2><p>Kopiera koden och spara den, till exempel i Anteckningar. Klistra in den här senare för att få tillbaka mynt, banor, fiskar och pågående bana.</p>' +
+    '<textarea id="codeBox" readonly style="width:100%;height:110px;font-size:12px;border-radius:12px;border:2px solid #9cc6e0;padding:8px;color:#0b3550">' + code + '</textarea>' +
+    '<div class="row"><button class="btn blue" id="btnCopy">Kopiera koden</button><button class="btn" data-m="close">Klar</button></div>');
+  const box = $('#codeBox');
+  $('#btnCopy').addEventListener('click', async () => {
+    let ok = false;
+    try{ if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(code); ok = true; } }catch(e){}
+    if(!ok){ try{ box.removeAttribute('readonly'); box.focus(); box.select(); box.setSelectionRange(0, code.length); ok = document.execCommand('copy'); box.setAttribute('readonly',''); }catch(e){} }
+    toast(ok ? 'Koden är kopierad' : 'Markera texten och kopiera den själv');
+  });
+}
+function doImport(){
+  const el = $('#importBox'); if(!el) return;
+  try{
+    const o = decodeSave(el.value);
+    save = normalizeSave(o); persist(); updateCoins();
+    swimmers.length = 0;
+    closeModal();
+    if(save.activeGame && resumeGame(save.activeGame)) toast('Framstegen är laddade. Fortsätter på bana ' + (save.activeGame.level+1));
+    else { show('home'); toast('Framstegen är laddade'); }
+  }catch(e){ toast('Koden fungerade inte. Kontrollera att hela koden kom med.'); }
+}
+function doJump(){
+  const el = $('#jumpSel'); if(!el) return;
+  const n = clamp(parseInt(el.value,10) || 1, 1, LEVELS.length);
+  if(n > save.unlocked){ save.unlocked = n; }
+  persist(); closeModal();
+  startLevel(n-1);
+  toast('Startar bana ' + n);
+}
+function openSettings(){
+  let opts = ''; for(let i=1;i<=LEVELS.length;i++) opts += '<option value="' + i + '"' + (i === Math.min(save.unlocked, LEVELS.length) ? ' selected' : '') + '>Bana ' + i + '</option>';
+  modal('<h2>Inställningar</h2><p>Bubbelviken sparar automatiskt, även mitt i en bana.</p><div class="row">' +
+    '<button class="btn blue" data-m="sound">Ljud: ' + (save.sound ? 'på' : 'av') + '</button>' +
+    '<div style="display:flex;gap:8px;align-items:center"><select id="jumpSel" style="flex:1;min-height:44px;font-size:17px;border-radius:12px;border:2px solid #9cc6e0;padding:0 8px;color:#0b3550;background:#fff">' + opts + '</select><button class="btn small" data-m="jump">Hoppa dit</button></div>' +
+    '<button class="btn blue" data-m="export">Visa spelkod (spara framsteg)</button>' +
+    '<textarea id="importBox" placeholder="Klistra in en spelkod här" style="width:100%;height:60px;font-size:13px;border-radius:12px;border:2px solid #9cc6e0;padding:8px;color:#0b3550"></textarea>' +
+    '<button class="btn small blue" data-m="import">Ladda spelkod</button>' +
+    '<button class="btn blue" data-m="fileSave">💾 Spara framsteg till fil</button>' +
+    '<button class="btn blue" data-m="fileLoad">📂 Läs in framsteg från fil</button>' +
+    '<button class="btn gray" data-m="reset">Börja om från början</button>' +
+    '<button class="btn" data-m="close">Stäng</button></div>' +
+    '<div class="pwa-info" id="pwaInfo">Version ' + APP_VERSION + '<br><span id="pwaOffline">Offline: kontrollerar…</span></div>' +
+    (isStandalone() ? '' : '<div class="row"><button class="btn small blue" data-m="install">📲 Installera på hemskärmen</button></div>'));
+  updateOfflineStatus();
+}
+$$('[data-settings]').forEach(b => b.addEventListener('click', openSettings));
+/* Tillbaka-/navigeringsknappar: reagera direkt på pointerup (iOS kan hoppa över click om fingret glider lite), click bara för tangentbord */
+let navLastPointer = 0;
+$$('[data-go]').forEach(b => {
+  let down = null;
+  b.style.touchAction = 'manipulation';
+  b.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+  b.addEventListener('pointerup', e => {
+    if(!down) return;
+    const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]); down = null;
+    if(moved > 14) return;
+    navLastPointer = Date.now();
+    show(b.dataset.go);
+  });
+  b.addEventListener('pointercancel', () => { down = null; });
+  b.addEventListener('click', e => { if(e.detail !== 0 && Date.now() - navLastPointer < 900) return; show(b.dataset.go); });
+});
+$('#btnPlay').addEventListener('click', () => { audio(); startLevel(Math.min(save.unlocked, LEVELS.length)-1); });
+$('#btnLevels').addEventListener('click', () => show('levels'));
+$('#btnAq').addEventListener('click', () => show('akvarium'));
+$('#btnShop').addEventListener('click', () => show('shop'));
+$('#btnAqPlay').addEventListener('click', () => startLevel(Math.min(save.unlocked, LEVELS.length)-1));
+
+let toastTimer = null;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200); }
+
+// Hindra zoomgester och dubbeltryck-zoom på iPhone
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('dblclick', e => e.preventDefault());
+document.addEventListener('touchmove', e => { if(!e.target.closest('.shop-scroll,.shop-list,.lvl-grid,.modal')) e.preventDefault(); }, {passive:false});

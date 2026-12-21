@@ -1,0 +1,226 @@
+/* Bubbelviken – PWA: offline, installera, uppdateringar och framstegsfil. */
+'use strict';
+
+/* ---------------- PWA: offline, installera, uppdateringar, framstegsfil ---------------- */
+const APP_VERSION = 'v2.9';
+const CACHE_NAME = 'bubbelviken-' + APP_VERSION; // måste vara samma som CACHE_NAME i sw.js
+let swReg = null;
+let deferredInstallPrompt = null;
+
+function isStandalone(){
+  try{
+    return window.navigator.standalone === true ||
+      (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches));
+  }catch(e){ return false; }
+}
+function isIOS(){
+  const ua = navigator.userAgent || '';
+  return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+/* Installera-knapp och guide */
+function updateInstallPill(){
+  const pill = $('#installPill'); if(!pill) return;
+  let dismissed = false;
+  try{ dismissed = sessionStorage.getItem('bubbelviken_install_dismissed') === '1'; }catch(e){}
+  const visible = !isStandalone() && !dismissed;
+  pill.classList.toggle('show', visible);
+  // Låter stilmallen ge plats åt knappen så att den inte täcker text (se css, stående läge).
+  $('#app').classList.toggle('install-pill', visible);
+}
+function shareIconSVG(){
+  return '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="vertical-align:-5px"><path d="M12 3v12M8 7l4-4 4 4" fill="none" stroke="#1e86d8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 10H5v11h14V10h-2" fill="none" stroke="#1e86d8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+function openInstallGuide(){
+  if(isStandalone()){ toast('Bubbelviken är redan installerad'); return; }
+  const ios = isIOS();
+  let html = '<h2>Installera Bubbelviken</h2>' +
+    '<p>När spelet ligger på hemskärmen kan du spela <b>helt offline</b> i helskärm, och dina framsteg sparas.</p>';
+  if(deferredInstallPrompt){
+    html += '<div class="row"><button class="btn" id="installNative">Installera nu</button></div>';
+  }
+  html += '<ol class="inst-steps">' +
+    '<li><span class="num">1</span><span><b>Öppna Dela i Safari</b><br>Tryck på Dela-knappen ' + shareIconSVG() + ' om den syns. Annars: tryck på <b>☰</b> (eller <b>•••</b>) i adressfältet och välj <b>Dela</b>.</span></li>' +
+    '<li><span class="num">2</span><span><b>Lägg till på hemskärmen</b><br>Välj <b>"Lägg till på hemskärmen"</b> (tryck på <b>Visa mer</b> först om den inte syns) och tryck på <b>Lägg till</b>.</span></li>' +
+    '</ol>';
+  if(!ios) html += '<p style="font-size:14px">På dator eller Android: öppna webbläsarens meny och välj "Installera app" eller "Lägg till på startskärmen".</p>';
+  html += '<p style="font-size:14px">Finns en äldre version på hemskärmen ersätts den när du uppdaterar – framstegen finns kvar.</p>' +
+    '<div class="row"><button class="btn blue" data-m="close">Stäng</button></div>';
+  modal(html);
+  const nb = $('#installNative');
+  if(nb) nb.addEventListener('click', async () => {
+    const ev = deferredInstallPrompt; if(!ev) return;
+    deferredInstallPrompt = null;
+    try{ ev.prompt(); await ev.userChoice; }catch(e){}
+    closeModal();
+  });
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstallPrompt = e; });
+window.addEventListener('appinstalled', () => { deferredInstallPrompt = null; updateInstallPill(); });
+$('#installOpen').addEventListener('click', openInstallGuide);
+$('#installDismiss').addEventListener('click', () => {
+  try{ sessionStorage.setItem('bubbelviken_install_dismissed', '1'); }catch(e){}
+  updateInstallPill();
+});
+try{ const mq = window.matchMedia('(display-mode: standalone)'); if(mq.addEventListener) mq.addEventListener('change', updateInstallPill); }catch(e){}
+updateInstallPill();
+
+/* Uppdateringar */
+let updateShownFor = null;
+function showUpdateBar(worker){
+  if(worker && updateShownFor === worker) return;
+  updateShownFor = worker || true;
+  $('#updateBar').classList.add('show');
+}
+function hideUpdateBar(){ $('#updateBar').classList.remove('show'); }
+let refreshing = false;
+let updateRequested = false;
+function watchInstalling(worker){
+  if(!worker) return;
+  worker.addEventListener('statechange', () => {
+    if(worker.state === 'installed' && navigator.serviceWorker.controller) showUpdateBar(worker);
+  });
+}
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if(!updateRequested || refreshing) return;
+    refreshing = true;
+    try{ saveNow(); }catch(e){}
+    window.location.reload();
+  });
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
+      swReg = reg;
+      if(reg.waiting && navigator.serviceWorker.controller) showUpdateBar(reg.waiting);
+      reg.addEventListener('updatefound', () => watchInstalling(reg.installing));
+      reg.update().catch(() => {});
+      updateOfflineStatus();
+    }).catch(() => {});
+  });
+  window.addEventListener('pageshow', () => { if(swReg) swReg.update().then(() => { if(swReg.waiting && navigator.serviceWorker.controller) showUpdateBar(swReg.waiting); }).catch(() => {}); });
+  document.addEventListener('visibilitychange', () => {
+    if(document.visibilityState !== 'visible' || !swReg) return;
+    swReg.update().then(() => { if(swReg.waiting && navigator.serviceWorker.controller) showUpdateBar(swReg.waiting); }).catch(() => {});
+  });
+}
+$('#updateNow').addEventListener('click', () => {
+  try{ saveNow(); }catch(e){}
+  const w = (swReg && swReg.waiting) || (updateShownFor && updateShownFor.postMessage ? updateShownFor : null);
+  if(w){ updateRequested = true; w.postMessage({ type: 'SKIP_WAITING' }); }
+  else window.location.reload();
+});
+$('#updateLater').addEventListener('click', hideUpdateBar);
+
+function updateOfflineStatus(){
+  const el = $('#pwaOffline'); if(!el) return;
+  if(!('serviceWorker' in navigator) || !('caches' in window)){ el.textContent = 'Offline: stöds inte i den här webbläsaren'; return; }
+  caches.has(CACHE_NAME).then(async has => {
+    let ready = false;
+    if(has){ const c = await caches.open(CACHE_NAME); ready = !!((await c.match('./index.html')) || (await c.match('./'))); }
+    const controlled = !!navigator.serviceWorker.controller;
+    el.textContent = ready && controlled ? 'Offline: redo – spelet fungerar utan internet' : (ready ? 'Offline: sparat, aktiveras vid nästa start' : 'Offline: förbereds…');
+  }).catch(() => { el.textContent = 'Offline: okänd status'; });
+}
+
+/* Framstegsfil (.json) */
+const FILE_SCHEMA = 'bubbelviken-framsteg';
+function dateStamp(){
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function exportProgressFile(){
+  try{
+    saveNow();
+    const data = {
+      schema: FILE_SCHEMA,
+      schemaVersion: 1,
+      appVersion: APP_VERSION,
+      exportedAt: new Date().toISOString(),
+      save: JSON.parse(JSON.stringify(save)),
+      activeGame: save.activeGame || null
+    };
+    const json = JSON.stringify(data, null, 2);
+    const name = 'bubbelviken-framsteg-' + dateStamp() + '.json';
+    const blob = new Blob([json], { type: 'application/json' });
+    const file = (typeof File === 'function') ? new File([blob], name, { type: 'application/json' }) : null;
+    if(file && isIOS() && navigator.canShare && navigator.share){
+      try{
+        if(navigator.canShare({ files: [file] })){
+          navigator.share({ files: [file], title: 'Bubbelviken framsteg' }).then(() => toast('Framstegsfilen är sparad'), err => { if(!err || err.name !== 'AbortError') downloadBlob(blob, name); });
+          return;
+        }
+      }catch(e){}
+    }
+    downloadBlob(blob, name);
+  }catch(e){ toast('Kunde inte skapa framstegsfilen'); }
+}
+function downloadBlob(blob, name){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name; a.rel = 'noopener';
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 4000);
+  toast('Framstegsfilen ' + name + ' är sparad');
+}
+function parseProgressFile(text){
+  let o;
+  try{ o = JSON.parse(String(text || '').replace(/^\uFEFF/, '')); }
+  catch(e){
+    // kanske en spelkod i filen
+    try{ o = decodeSave(text); }catch(x){ throw new Error('ogiltig json'); }
+  }
+  if(!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('fel format');
+  let s = o;
+  if(o.schema === FILE_SCHEMA || (o.save && typeof o.save === 'object')){
+    if(!o.save || typeof o.save !== 'object') throw new Error('saknar sparning');
+    s = Object.assign({}, o.save);
+    if(o.activeGame !== undefined && (s.activeGame === undefined || s.activeGame === null)) s.activeGame = o.activeGame;
+  }
+  const looksLikeSave = ['coins','unlocked','stars','fish','deco','activeGame'].some(k => k in s);
+  if(!looksLikeSave) throw new Error('inte en Bubbelviken-fil');
+  return s;
+}
+function idbPutAwait(json){
+  return new Promise(res => {
+    try{
+      if(!idb) return res(false);
+      const tx = idb.transaction('kv','readwrite');
+      tx.objectStore('kv').put(json, KEY);
+      tx.oncomplete = () => res(true); tx.onerror = () => res(false); tx.onabort = () => res(false);
+    }catch(e){ res(false); }
+  });
+}
+async function importProgressText(text){
+  const s = parseProgressFile(text);
+  save = normalizeSave(s);
+  save.savedAt = Date.now();
+  const json = JSON.stringify(save);
+  try{ localStorage.setItem(KEY, json); }catch(e){}
+  try{ window.name = WN_PREFIX + json; }catch(e){}
+  if(!idb){ try{ idb = await idbOpen(); }catch(e){} }
+  await idbPutAwait(json);
+  G = null;
+  try{ swimmers.length = 0; syncSwimmers(); }catch(e){}
+  updateCoins();
+  closeModal();
+  if(save.activeGame && validActive(save.activeGame)){
+    const lv = save.activeGame.level + 1;
+    if(resumeGame(save.activeGame)){ toast('Framstegen från filen är inlästa. Fortsätter på bana ' + lv); return; }
+  }
+  save.activeGame = null;
+  show('home');
+  toast('Framstegen från filen är inlästa');
+}
+$('#progressFile').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; if(!f) return;
+  try{
+    const text = await f.text();
+    let s;
+    try{ s = parseProgressFile(text); }catch(err){ toast('Filen kunde inte läsas. Välj en framstegsfil från Bubbelviken.'); return; }
+    const coins = Math.max(0, Math.floor(+s.coins || 0));
+    modal('<h2>Läs in framsteg?</h2><p>Filen innehåller <b>' + coins + ' mynt</b> och högsta upplåsta bana är <b>' + clamp(Math.floor(+s.unlocked || 1), 1, 20) + '</b>.</p><p>Nuvarande framsteg ersätts.</p>' +
+      '<div class="row"><button class="btn" id="fileImportOk">Ja, läs in</button><button class="btn gray" data-m="close">Avbryt</button></div>');
+    $('#fileImportOk').addEventListener('click', () => { importProgressText(text).catch(() => toast('Filen kunde inte läsas in')); });
+  }catch(err){ toast('Filen kunde inte läsas. Välj en framstegsfil från Bubbelviken.'); }
+  finally{ e.target.value = ''; }
+});

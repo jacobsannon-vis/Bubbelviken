@@ -1,1 +1,17 @@
 # Bubbelviken
+
+Ett eget match-3-spel med akvarium. Webbapp (PWA) som läggs till på hemskärmen från Safari och fungerar helt offline. Inget byggsteg: filerna laddas direkt som de är.
+
+## Filer
+
+- `index.html` – skärmarna (HTML) och laddar stil och kod.
+- `css/bubbelviken.css` – all stil, inklusive liggande läge.
+- `js/` – spelets kod, laddas i ordning som vanliga skript och delar samma globala scope:
+  `util` → `audio` → `save` → `pieces` → `levels` → `engine` → `board` → `moves` → `aquarium` → `sudoku` → `shop` → `ui` → `main` → `pwa` → `debug`.
+  En fil får bara *köra* kod (inte bara definiera funktioner) som använder saker från filer före den.
+- `sw.js` – offline-cache.
+
+## Ny version
+
+1. Höj `APP_VERSION` i `js/pwa.js` och `CACHE_NAME` i `sw.js` till samma version.
+2. Lägger du till en ny fil: lägg in den i `PRECACHE` i `sw.js`, annars fungerar den inte offline.

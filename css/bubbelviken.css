@@ -1,0 +1,293 @@
+/* Bubbelviken – stil. */
+:root{--sea1:#1aa3d8;--sea2:#0a5a8c;--sea3:#063a63;--sand:#e8cf96;--gold:#ffc83d;--ink:#0b3550}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--sea3);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#fff;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+body{position:fixed;inset:0}
+#app{position:absolute;inset:0;display:flex;flex-direction:column}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 8px);background:linear-gradient(180deg,#3cc0ee 0%,#1687c2 40%,#0a5589 100%)}
+.screen.active{display:flex}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:10px 22px;border-radius:26px;font-weight:800;font-size:18px;background:linear-gradient(180deg,#7ed957,#3fae2a);box-shadow:0 4px 0 #2a7d1b,0 6px 12px rgba(0,0,0,.25);text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #2a7d1b}
+.btn.blue{background:linear-gradient(180deg,#5cc8ff,#1e86d8);box-shadow:0 4px 0 #125a99,0 6px 12px rgba(0,0,0,.25)}
+.btn.blue:active{box-shadow:0 2px 0 #125a99}
+.btn.gray{background:linear-gradient(180deg,#c9d6df,#8fa4b3);box-shadow:0 4px 0 #64788a}
+.btn.small{min-height:40px;font-size:15px;padding:6px 14px}
+.btn[disabled]{filter:grayscale(.8) brightness(.9);opacity:.8}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px}
+.title{font-size:30px;font-weight:900;letter-spacing:.5px;text-shadow:0 3px 0 #0a4f7a,0 5px 10px rgba(0,0,0,.3);text-align:center}
+.subtitle{opacity:.9;text-align:center;font-size:15px;margin-top:2px}
+.coins{display:inline-flex;align-items:center;gap:6px;background:rgba(0,30,60,.35);border:2px solid rgba(255,255,255,.35);border-radius:20px;padding:4px 12px 4px 6px;font-weight:800;font-size:18px;min-width:84px}
+.coin{display:inline-block;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a8,#ffc83d 45%,#e59a10 80%);border:2px solid #c47d06;box-shadow:inset 0 0 0 2px rgba(255,240,170,.6);vertical-align:middle;flex:none}
+.coin.sm{width:18px;height:18px}
+.iconbtn{width:44px;height:44px;border-radius:50%;background:rgba(0,30,60,.35);border:2px solid rgba(255,255,255,.35);display:inline-flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+.iconbtn.ph{visibility:hidden}
+
+/* Home */
+#home{align-items:center;justify-content:space-between}
+#home .topbar{width:100%}
+.logo-wrap{display:flex;flex-direction:column;align-items:center;margin-top:10px}
+.logo-fish{width:150px;height:110px}
+.home-actions{display:flex;flex-direction:column;gap:14px;width:min(300px,85%);margin-bottom:24px}
+.home-actions .btn{width:100%;font-size:20px}
+.home-stats{font-size:15px;opacity:.9;text-align:center;margin-bottom:8px}
+
+/* Levels */
+.lvl-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 10px;padding:16px 6px;overflow-y:auto;-webkit-overflow-scrolling:touch;justify-items:center}
+.lvl{width:68px;height:68px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:24px;background:linear-gradient(180deg,#ffd45e,#f39c12);box-shadow:0 4px 0 #b56f05,0 6px 10px rgba(0,0,0,.25);color:#fff;text-shadow:0 2px 2px rgba(0,0,0,.3)}
+.lvl.done{background:linear-gradient(180deg,#7ed957,#3fae2a);box-shadow:0 4px 0 #2a7d1b,0 6px 10px rgba(0,0,0,.25)}
+.lvl.locked{background:linear-gradient(180deg,#9fb3c2,#6f8597);box-shadow:0 4px 0 #506474;color:rgba(255,255,255,.8)}
+.lvl.next{outline:4px solid #fff;outline-offset:2px}
+.lvl .stars{font-size:11px;letter-spacing:1px;line-height:1;margin-top:1px;color:#fff7c2}
+.lvl-head{font-size:24px;font-weight:900;text-shadow:0 2px 0 #0a4f7a}
+
+/* Game */
+#game{padding-left:6px;padding-right:6px}
+.hud{display:grid;grid-template-columns:78px 1fr 78px;gap:6px;align-items:stretch;margin-bottom:6px}
+.hud-box{background:rgba(255,255,255,.92);color:var(--ink);border-radius:16px;padding:6px 6px;text-align:center;box-shadow:0 3px 0 rgba(0,40,80,.35);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.hud-label{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;opacity:.75}
+.hud-moves{font-size:32px;font-weight:900;line-height:1.05}
+.goals{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;align-items:center}
+.goal{display:flex;flex-direction:column;align-items:center;font-weight:900;font-size:16px;line-height:1.1}
+.goal svg{width:34px;height:34px}
+.goal.ok{color:#2a9d2a}
+.hud-lvl{font-size:24px;font-weight:900}
+.hud-score{font-size:14px;font-weight:800}
+.board-wrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
+.board{position:relative;border-radius:14px;background:rgba(3,40,75,.38);box-shadow:inset 0 0 0 3px rgba(255,255,255,.25),0 6px 16px rgba(0,0,0,.25);touch-action:none;overflow:hidden}
+.cellbg{position:absolute;border-radius:8px}
+.cellbg.a{background:rgba(255,255,255,.08)}
+.cellbg.b{background:rgba(255,255,255,.15)}
+.piece{position:absolute;left:0;top:0;will-change:transform;transition:transform .18s ease-in-out}
+.piece svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3));pointer-events:none}
+.piece.sel svg{filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 10px #fff);transform:scale(1.12)}
+.piece.hint svg{animation:hint .7s ease-in-out infinite alternate}
+@keyframes hint{from{transform:scale(1)}to{transform:scale(1.16) rotate(6deg)}}
+.piece.pop{transition:transform .22s ease-in;animation:pop .24s ease-in forwards}
+@keyframes pop{0%{opacity:1}60%{opacity:1}100%{opacity:0}}
+.piece.pop svg{transform:scale(1.35)}
+.piece.fall{transition:transform .26s cubic-bezier(.5,.05,.8,.6)}
+.float{position:absolute;font-weight:900;font-size:20px;color:#fff;text-shadow:0 2px 3px rgba(0,0,0,.6);pointer-events:none;animation:floatup .8s ease-out forwards;z-index:5}
+@keyframes floatup{from{opacity:1;transform:translate(-50%,-50%)}to{opacity:0;transform:translate(-50%,-150%)}}
+.game-bottom{display:flex;justify-content:space-between;align-items:center;padding:6px 6px 2px;min-height:52px}
+.banner{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%) scale(.6);background:rgba(5,45,85,.88);border:3px solid #fff;border-radius:22px;padding:14px 26px;font-size:28px;font-weight:900;text-align:center;z-index:20;opacity:0;pointer-events:none;transition:opacity .2s,transform .25s;white-space:nowrap}
+.banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+/* Aquarium */
+#akvarium{padding:0;overflow:hidden}
+.aq-top{position:absolute;left:0;right:0;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;background:linear-gradient(180deg,rgba(0,30,60,.35),rgba(0,30,60,0))}
+.aq-top .lvl-head{text-shadow:0 2px 4px rgba(0,0,0,.5)}
+#aqCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.aq-bottom{position:absolute;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:center;gap:14px;padding:10px 10px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(0deg,rgba(0,30,60,.4),rgba(0,30,60,0))}
+.aq-tip{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 76px);text-align:center;font-size:14px;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.6);z-index:9;pointer-events:none;transition:opacity .5s}
+
+/* Shop */
+.tabs{display:flex;gap:8px;justify-content:center;margin:10px 0 6px}
+.tab{padding:8px 20px;border-radius:20px;background:rgba(0,30,60,.3);font-weight:800;border:2px solid rgba(255,255,255,.3)}
+.tab.on{background:#fff;color:var(--ink)}
+.shop-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;padding:2px 4px 16px}
+.shop-list{display:flex;flex-direction:column;gap:10px}
+.item{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:10px;align-items:center;background:rgba(255,255,255,.94);color:var(--ink);border-radius:18px;padding:8px 10px;box-shadow:0 3px 0 rgba(0,40,80,.3)}
+.item .pic{width:84px;height:64px;display:flex;align-items:center;justify-content:center}
+.item .pic svg,.item .pic canvas{max-width:84px;max-height:64px}
+.item .nm{font-weight:900;font-size:17px;line-height:1.15}
+.item .ds{font-size:13px;opacity:.78;line-height:1.25}
+.item .act{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:112px}
+.item .price{display:flex;align-items:center;justify-content:center;gap:4px;font-weight:900}
+.item .btn{min-height:36px;font-size:14px;padding:4px 10px;white-space:nowrap}
+.item .need{font-size:11px;font-weight:800;color:#9b4514;text-align:center;line-height:1.15}
+.item.locked{opacity:.7}
+
+/* Modal */
+.modal-bg{position:absolute;inset:0;background:rgba(0,20,40,.6);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal-bg.show{display:flex}
+.modal{width:min(340px,100%);max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;background:linear-gradient(180deg,#f6fcff,#d9eefb);color:var(--ink);border-radius:26px;padding:22px 20px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.4);border:4px solid #fff;animation:popin .25s ease-out}
+@keyframes popin{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+.modal h2{margin:0 0 8px;font-size:28px;color:#0d5f96}
+.modal p{margin:6px 0;font-size:16px}
+.modal .stars{font-size:44px;letter-spacing:4px;color:#f5b400;text-shadow:0 2px 0 #b57b00;line-height:1.2}
+.modal .reward{display:flex;align-items:center;justify-content:center;gap:8px;font-size:26px;font-weight:900;margin:8px 0}
+.modal .goals{margin:8px 0 14px;color:var(--ink)}
+.modal .goal{font-size:18px}
+.modal .goal svg{width:44px;height:44px}
+.modal .row{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.modal .btn{width:100%}
+.toast{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);background:rgba(5,35,65,.9);padding:10px 18px;border-radius:18px;font-weight:800;z-index:60;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;max-width:92%;white-space:normal;text-align:center}
+.toast.show{opacity:1}
+
+/* Sudoku */
+#btnShuffle{white-space:nowrap;flex:none}
+.sudoku-bar{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.95);color:var(--ink);border-radius:16px;padding:9px 12px;margin:0;box-shadow:0 3px 0 rgba(0,40,80,.3)}
+.sudoku-bar .txt{flex:1;min-width:0;font-size:13.5px;font-weight:600;line-height:1.3}
+.sudoku-bar .txt b{font-size:14.5px;font-weight:900}
+.sudoku-bar .sb-stat{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:3px;font-weight:800;font-size:13.5px;color:#0c4d7a}
+.sudoku-bar .btn{flex:none}
+.sdk-info{text-align:center;font-weight:700;font-size:15px;margin:6px 8px 4px;text-shadow:0 1px 2px rgba(0,0,0,.35);line-height:1.3}
+.sdk-wrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
+.sdk-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));background:#0a4f7a;border:4px solid #0a4f7a;border-radius:12px;gap:2px;overflow:hidden;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.sdk-cell{background:#f4fbff;color:#0b3550;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:clamp(24px,9.5vmin,38px);min-width:0;min-height:0;user-select:none}
+.sdk-cell.given{background:#cfe6f3;color:#0a3d60}
+.sdk-cell.mine{color:#1d6fd1}
+.sdk-cell.peer{background:#e3f4fd}
+.sdk-cell.sel{background:#ffe08a;box-shadow:inset 0 0 0 3px #f0a500}
+.sdk-cell.bad{color:#d3262e;background:#ffd6d6}
+.sdk-cell.bl{border-left:3px solid #0a4f7a}
+.sdk-cell.bt{border-top:3px solid #0a4f7a}
+.sdk-pad{display:flex;justify-content:center;gap:8px;padding:6px 4px}
+.sdk-pad button{width:60px;height:58px;border-radius:16px;background:linear-gradient(180deg,#ffffff,#d7ecf8);color:#0b3550;font-size:30px;font-weight:900;box-shadow:0 4px 0 #7fa9c4}
+.sdk-pad button{touch-action:manipulation}
+.sdk-cell{touch-action:manipulation}
+.sdk-pad button:active,.sdk-pad button.pressed{box-shadow:0 1px 0 #7fa9c4;background:linear-gradient(180deg,#e6f3fb,#bcdcef)}
+.sdk-pad button.erase:active,.sdk-pad button.erase.pressed{box-shadow:0 1px 0 #b5564a;background:linear-gradient(180deg,#f7b9ae,#e07f70)}
+.sdk-pad button.erase{font-size:15px;background:linear-gradient(180deg,#ffd0c8,#f29a8c);color:#5a1a12;box-shadow:0 4px 0 #b5564a}
+.sdk-actions{display:flex;justify-content:center;gap:10px;padding:6px 4px 2px}
+.sdk-msg{min-height:26px;text-align:center;font-weight:800;font-size:16px;padding:2px 8px 4px;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+
+
+/* PWA: installera-knapp, uppdateringsruta */
+.modal{max-height:calc(100dvh - 40px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+#installPill{position:absolute;right:10px;bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:45;display:none;align-items:center;gap:2px;background:rgba(255,255,255,.94);color:#0b3550;border-radius:22px;box-shadow:0 3px 10px rgba(0,0,0,.35);font-weight:800;font-size:14px}
+#installPill.show{display:flex}
+#installPill button{background:none;border:0;color:inherit;font:inherit;padding:9px 6px 9px 14px;cursor:pointer}
+#installPill .ip-x{padding:9px 12px 9px 6px;opacity:.6;font-size:16px}
+#updateBar{position:absolute;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 10px);z-index:70;display:none;background:#fff8dc;color:#0b3550;border:3px solid #ffc83d;border-radius:18px;padding:12px 14px;box-shadow:0 6px 18px rgba(0,0,0,.4);text-align:center;font-weight:800}
+#updateBar.show{display:block}
+#updateBar .ub-btns{display:flex;gap:10px;justify-content:center;margin-top:10px}
+#updateBar .btn{min-height:40px;font-size:15px;padding:6px 16px}
+.inst-steps{list-style:none;padding:0;margin:10px 0;text-align:left}
+.inst-steps li{display:flex;align-items:flex-start;gap:10px;background:#fff;border:2px solid #9cc6e0;border-radius:14px;padding:10px 12px;margin:8px 0;font-weight:500;font-size:15px;line-height:1.35}
+.inst-steps .num{flex:none;width:28px;height:28px;border-radius:50%;background:#1e86d8;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900}
+.pwa-info{font-size:13px;color:#3d6b88;margin-top:10px;line-height:1.4}
+
+/* ---------- Liggande läge (Fishdom-stil) v2.1 ---------- */
+@media (orientation: landscape) {
+  .screen{padding-left:calc(env(safe-area-inset-left) + 10px);padding-right:calc(env(safe-area-inset-right) + 10px)}
+  #game{padding-left:calc(env(safe-area-inset-left) + 6px);padding-right:calc(env(safe-area-inset-right) + 6px)}
+  .aq-top{padding-left:calc(env(safe-area-inset-left) + 12px);padding-right:calc(env(safe-area-inset-right) + 12px)}
+  .modal-bg{padding:12px calc(env(safe-area-inset-right) + 16px) 12px calc(env(safe-area-inset-left) + 16px)}
+  .modal{max-height:calc(100dvh - 24px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+  #updateBar{left:calc(env(safe-area-inset-left) + 12px);right:calc(env(safe-area-inset-right) + 12px);max-width:560px;margin:0 auto}
+  #installPill{right:calc(env(safe-area-inset-right) + 10px)}
+  .toast{bottom:calc(env(safe-area-inset-bottom) + 24px)}
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  /* Startskärm: fisk + titel till vänster, knappar till höger */
+  #home.screen.active{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto;grid-template-areas:"top top" "logo actions" "logo stats";align-items:center;justify-items:center;column-gap:10px}
+  #home .topbar{grid-area:top}
+  #home .logo-wrap{grid-area:logo;margin-top:0}
+  #home .logo-fish{width:130px;height:96px}
+  #home > div:not(.topbar):not(.logo-wrap){grid-area:actions / actions / stats / stats;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%}
+  #home .home-actions{margin-bottom:10px;gap:10px}
+  #home .home-stats{margin-bottom:0}
+
+  /* Banval: fler kolumner */
+  .lvl-grid{grid-template-columns:repeat(8,1fr);gap:12px 8px;padding:10px 6px}
+  .lvl{width:60px;height:60px;font-size:22px}
+
+  /* Match-3: HUD till vänster, brädet i mitten, knappar till höger */
+  #game.screen.active{display:grid;grid-template-columns:minmax(128px,19%) minmax(0,1fr) minmax(112px,17%);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"hud board top" "hud board bottom";column-gap:10px;row-gap:6px;padding-top:calc(env(safe-area-inset-top) + 6px);padding-bottom:calc(env(safe-area-inset-bottom) + 6px)}
+  #game .topbar{grid-area:top;display:grid;grid-template-columns:1fr 1fr;grid-template-areas:'back set' 'coins coins';gap:8px 6px;justify-items:center;align-self:start;min-height:0;padding:2px 4px 0}
+  #game .topbar #btnQuit{grid-area:back}
+  #game .topbar [data-settings]{grid-area:set}
+  #game .topbar .coins{grid-area:coins;min-width:0;padding:4px 12px 4px 6px}
+  #game .hud{grid-area:hud;display:flex;flex-direction:column;gap:8px;margin:0;align-self:stretch;justify-content:center;min-height:0}
+  #game .hud-box{flex:0 0 auto;padding:6px 6px}
+  #game .hud-moves{font-size:34px}
+  #game .goals{flex-direction:column;gap:4px}
+  #game .goal{flex-direction:row;gap:6px;font-size:18px}
+  #game .goal svg{width:32px;height:32px}
+  #game .board-wrap{grid-area:board;min-height:0;min-width:0;height:100%}
+  #game .game-bottom{grid-area:bottom;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:8px;min-height:0;padding:0 2px 4px;align-self:end}
+  #game .game-bottom span{display:none}
+  #game .game-bottom .btn{width:100%}
+  #game .banner{font-size:24px}
+
+  /* Akvariet: knappar i hörnen, mitten fri */
+  .aq-bottom{justify-content:space-between;top:50%;bottom:auto;transform:translateY(-50%);align-items:center;padding:8px calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 14px);background:none;pointer-events:none}
+  .aq-bottom .btn{pointer-events:auto}
+  .aq-top{padding-top:calc(env(safe-area-inset-top) + 6px);padding-bottom:4px}
+  .aq-tip{bottom:calc(env(safe-area-inset-bottom) + 14px);left:25%;right:25%}
+
+  /* Butik: kompakt topp + två kolumner som scrollar ihop med infon */
+  #shop .topbar{min-height:40px}
+  #shop .tabs{margin:2px 0 4px}
+  #shop .tab{padding:5px 16px;font-size:14px}
+  #shop .sudoku-bar{padding:7px 11px}
+  #shop .sudoku-bar .txt{font-size:13px}
+  #shop .shop-list{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start;gap:9px}
+  #shop .item{grid-template-columns:68px minmax(0,1fr) auto;gap:8px;padding:7px 9px}
+  #shop .item .pic{width:68px;height:54px}
+  #shop .item .pic svg,#shop .item .pic canvas{max-width:68px;max-height:54px}
+  #shop .item .nm{font-size:15.5px}
+  #shop .item .ds{font-size:12px}
+  #shop .item .act{min-width:104px}
+  #shop .item .btn{min-height:34px;font-size:13px;padding:4px 8px}
+
+  /* Sudoku: rutnät till vänster, siffror och knappar till höger */
+  #sudoku.screen.active{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,340px);grid-template-rows:auto auto auto auto minmax(0,1fr);grid-template-areas:"top top" "grid info" "grid pad" "grid actions" "grid msg";column-gap:16px;align-items:center;padding-top:calc(env(safe-area-inset-top) + 4px);padding-bottom:calc(env(safe-area-inset-bottom) + 6px)}
+  #sudoku .topbar{grid-area:top;min-height:44px;width:100%}
+  #sudoku .sdk-wrap{grid-column:1;grid-row:2 / 6;width:100%;height:100%;min-width:0;min-height:0;align-self:stretch}
+  #sudoku .sdk-info{grid-area:info;align-self:end;margin:4px 4px 2px}
+  #sudoku.screen.active{padding-right:max(16px, env(safe-area-inset-right))}
+  #sudoku .sdk-pad{grid-area:pad;display:grid;grid-template-columns:repeat(3,64px);gap:10px;justify-content:center;padding:4px}
+  #sudoku .sdk-pad button{width:64px;height:60px}
+  #sudoku .sdk-pad button.erase{grid-column:span 2;width:100%}
+  #sudoku .sdk-actions{grid-area:actions;flex-wrap:wrap}
+  #sudoku .sdk-msg{grid-area:msg;align-self:start}
+
+  /* Dialogrutor: bredare och lägre så allt syns */
+  .modal{width:min(620px,100%);padding:10px 16px 12px;border-radius:22px}
+  .modal h2{font-size:23px;margin-bottom:4px}
+  .modal p{font-size:15px;margin:3px 0}
+  .modal .row{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:8px}
+  .modal .row > div{grid-column:1 / -1}
+  .modal .btn{min-height:38px;font-size:16px;padding:5px 14px}
+  .modal .row{gap:7px 12px}
+  .pwa-info{margin-top:6px}
+  .modal .pwa-info{font-size:12px;line-height:1.25;margin-top:4px}
+  .modal{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px}
+  .modal > *{grid-column:1 / -1}
+  .modal .pwa-info{grid-column:1;margin-top:4px}
+  .modal .pwa-info + .row{grid-column:2;margin-top:4px}
+  .modal .pwa-info + .row .btn{min-height:32px;font-size:14px;padding:4px 12px;white-space:nowrap}
+  .modal{grid-template-columns:auto 1fr}
+  .modal .pwa-info br{display:none}
+  .modal .pwa-info #pwaOffline::before{content:' · '}
+  .modal .pwa-info{white-space:nowrap}
+  .modal h2{font-size:22px}
+  .modal{padding:8px 16px 8px}
+  .modal .row{gap:6px 12px;margin-top:6px}
+  .modal .btn{min-height:36px}
+  .modal .row > div select{min-height:36px !important}
+  .modal .row > .pwa-info + .row, .modal .pwa-info ~ .row{margin-top:4px}
+  .modal .btn.small{min-height:32px}
+  .modal h2{margin-bottom:2px}
+  .modal p{margin:2px 0}
+  .modal .stars{font-size:34px}
+  .modal textarea{height:44px !important}
+  .modal .inst-steps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+  .modal .inst-steps li{margin:0}
+  #updateBar{display:none;padding:8px 14px}
+  #updateBar.show{display:flex;align-items:center;justify-content:center;gap:14px}
+  #updateBar .ub-btns{margin-top:0}
+  #app.land-game #installPill, #app.land-akvarium #installPill{left:calc(env(safe-area-inset-left) + 10px);right:auto}
+  #app.land-game #installPill{bottom:auto;top:calc(env(safe-area-inset-top) + 8px)}
+}
+#app.land-sudoku #installPill.show, #app.land-akvarium #installPill.show{display:none}
+@keyframes spPulse{0%,100%{opacity:.82}50%{opacity:1}}
+.piece .sp-pulse,.piece .sp-glow{animation:spPulse 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.piece .sp-pulse,.piece .sp-glow{animation:none}}
+/* v2.8: tillbaka-knappar alltid överst och lätta att träffa, utanför iPhones kantzon/Dynamic Island i liggande läge */
+.topbar, .aq-top{position:relative;z-index:20}
+.topbar .iconbtn, .aq-top .iconbtn{position:relative;z-index:21;touch-action:manipulation;min-width:44px;min-height:44px}
+.topbar .iconbtn::after, .aq-top .iconbtn::after{content:'';position:absolute;inset:-8px}
+@media (orientation: landscape) {
+  .screen{padding-left:max(12px, calc(env(safe-area-inset-left) + 10px))}
+  #sudoku.screen.active{padding-left:max(12px, calc(env(safe-area-inset-left) + 10px))}
+}
+/* v2.9: installera-knappen får inte täcka text eller knappar i stående läge */
+@media (orientation: portrait) {
+  #app.land-game #installPill.show, #app.land-shop #installPill.show{display:none}
+  #app.install-pill #home .home-stats{margin-bottom:calc(8px + 48px)}
+  #app.install-pill .lvl-grid{padding-bottom:64px}
+}
