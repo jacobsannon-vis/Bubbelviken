@@ -18,6 +18,7 @@ function makePieceEl(p){
   const el = document.createElement('div');
   el.className = 'piece';
   el.style.width = cell+'px'; el.style.height = cell+'px';
+  el.style.setProperty('--d', (-Math.random()*5).toFixed(2) + 's');
   el.innerHTML = tileSVG(p);
   els.set(p.id, el);
   boardEl.appendChild(el);
@@ -67,9 +68,15 @@ function goalsDone(){ return G.goals.every(g => g.left <= 0); }
 function sandSVG(){ return '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="8" width="32" height="26" rx="5" fill="#e6cb8e" stroke="#9c7434" stroke-width="2.5"/><circle cx="13" cy="17" r="2" fill="#a67c38"/><circle cx="25" cy="15" r="1.6" fill="#a67c38"/><circle cx="20" cy="26" r="2.2" fill="#a67c38"/><circle cx="30" cy="27" r="1.5" fill="#a67c38"/></svg>'; }
 function renderGoals(target){
   const box = target || $('#hudGoals');
+  // Uppdatera på plats om målen är desamma (så att studs-animationer inte avbryts)
+  if(!target && box.children.length === G.goals.length && box.dataset.lvl == G.level && box.dataset.uid == G.uid){
+    G.goals.forEach((g, i) => { const d = box.children[i]; const ok = g.left <= 0; const was = d.classList.contains('ok'); d.classList.toggle('ok', ok); d.querySelector('span').textContent = ok ? '✓' : g.left; if(ok && !was){ d.classList.remove('done-pop'); void d.offsetWidth; d.classList.add('done-pop'); } });
+    return;
+  }
+  if(!target){ box.dataset.lvl = G.level; box.dataset.uid = G.uid; }
   box.innerHTML = '';
   G.goals.forEach(g => {
-    const d = document.createElement('div'); d.className = 'goal' + (g.left<=0 ? ' ok' : '');
+    const d = document.createElement('div'); d.className = 'goal' + (g.left<=0 ? ' ok' : ''); d.dataset.gi = G.goals.indexOf(g);
     const icon = g.sand ? sandSVG() : g.stone ? stoneSVG(2) : g.net ? netGoalSVG() : pieceSVG(g.bit, null);
     d.innerHTML = icon + '<span>' + (g.left<=0 ? '✓' : g.left) + '</span>';
     box.appendChild(d);
@@ -78,31 +85,35 @@ function renderGoals(target){
 function netGoalSVG(){ return '<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="8" y="8" width="84" height="84" rx="18" fill="#bfe9fb" opacity=".7"/>' + netOverlay() + '</svg>'; }
 function renderHUD(){
   $('#hudMoves').textContent = G.moves;
+  const mb = $('#hudMoves').parentElement;
+  const low = G.moves <= 5 && !G.over && !goalsDone();
+  mb.classList.toggle('low', low);
+  if(low && G.moves === 5 && !G.warned5){ G.warned5 = true; banner('5 drag kvar!', 1000); }
   $('#hudLvl').textContent = G.level+1;
   $('#hudScore').textContent = G.score;
   renderGoals();
   if(typeof renderBoosters === 'function') renderBoosters();
 }
 function collectBit(t, r, c){
-  G.goals.forEach(g => { if(g.bit != null && !g.sand && g.bit===t && g.left>0) g.left--; });
+  G.goals.forEach((g, gi) => { if(g.bit != null && !g.sand && g.bit===t && g.left>0){ g.left--; if(r != null) flyToGoal(gi, r, c, pieceSVG(t, null)); } });
 }
-function goalHit(kind){ G.goals.forEach(g => { if(g[kind] && g.left>0) g.left--; }); }
+function goalHit(kind, r, c){ G.goals.forEach((g, gi) => { if(g[kind] && g.left>0){ g.left--; if(r != null) flyToGoal(gi, r, c, kind === 'stone' ? stoneSVG(1) : netGoalSVG()); } }); }
 // Träffa ett stenblock eller ett fisknät. Returnerar true om något ändrades.
 function hitObstacle(r, c){
   const p = G.board[r][c]; if(!p) return false;
   if(p.t === STONE){
-    p.hp = (p.hp||1) - 1; goalHit('stone'); sfx.stone();
+    p.hp = (p.hp||1) - 1; goalHit('stone', r, c); sfx.stone();
     if(p.hp <= 0){ G.board[r][c] = null; popPiece(p); }
     else { refreshPieceEl(p); try{ fxBurstCell(r, c, STONE, false); }catch(e){} }
     return true;
   }
-  if(p.net){ p.net = false; goalHit('net'); sfx.net(); refreshPieceEl(p); try{ const [x,y] = fxCellXY(r,c); fxAdd({k:'ring', x, y, r: cell*0.3, r2: cell*0.9, col:'#e8c48c', life:0.4, w:4}); for(let i=0;i<8;i++){ const a=Math.random()*6.28; fxAdd({k:'dot', x, y, vx:Math.cos(a)*120, vy:Math.sin(a)*120-30, r:2.5, col: i%2?'#b07a3c':'#e8c48c', life:0.5, g:300}); } }catch(e){} return true; }
+  if(p.net){ p.net = false; goalHit('net', r, c); sfx.net(); refreshPieceEl(p); try{ const [x,y] = fxCellXY(r,c); fxAdd({k:'ring', x, y, r: cell*0.3, r2: cell*0.9, col:'#e8c48c', life:0.4, w:4}); for(let i=0;i<8;i++){ const a=Math.random()*6.28; fxAdd({k:'dot', x, y, vx:Math.cos(a)*120, vy:Math.sin(a)*120-30, r:2.5, col: i%2?'#b07a3c':'#e8c48c', life:0.5, g:300}); } }catch(e){} return true; }
   return false;
 }
 function cleanSand(r, c){
   if(G.sand[r][c] > 0){
     G.sand[r][c]--;
-    G.goals.forEach(g => { if(g.sand && g.left>0) g.left--; });
+    G.goals.forEach((g, gi) => { if(g.sand && g.left>0){ g.left--; flyToGoal(gi, r, c, sandSVG()); } });
     return true;
   }
   return false;
@@ -125,7 +136,7 @@ function startLevel(i, seed){
   let stoneTotal = 0, netTotal = 0;
   (L.grid || []).forEach(row => { for(const ch of row){ if(ch === '1' || ch === '2') stoneTotal += +ch; else if(ch === 'n') netTotal++; } });
   goals.forEach(g => { g.left = g.sand ? sandTotal : g.stone ? stoneTotal : g.net ? netTotal : g.n; });
-  G = { level:i, board: applyObstacles(makeBoard(types), L), types, moves: L.moves, goals, sand, score:0, busy:false, over:false, sel:null, combo:0, lastAction: Date.now(), hintShown:false, hits: new Set() };
+  G = { uid: Date.now() + Math.random(), level:i, board: applyObstacles(makeBoard(types), L), types, moves: L.moves, goals, sand, score:0, busy:false, over:false, sel:null, combo:0, lastAction: Date.now(), hintShown:false, hits: new Set() };
   let guard = 0;
   while((findRuns(G.board).length || !findHint(G.board)) && guard++ < 100) G.board = applyObstacles(makeBoard(types), L);
   show('game');
@@ -134,7 +145,18 @@ function startLevel(i, seed){
   renderHUD();
   save.plays++;
   saveActiveGame();
-  levelIntro(L);
+  if(!levelIntro(L)) showLevelStart();
+}
+// Kort startkort: banans nummer, mål och antal drag. Försvinner av sig själv eller vid tryck.
+function showLevelStart(){
+  const old = $('#lvlStart'); if(old) old.remove();
+  const d = document.createElement('div'); d.id = 'lvlStart'; d.className = 'lvl-start';
+  const goals = G.goals.map(g => '<div class="ls-goal">' + (g.sand ? sandSVG() : g.stone ? stoneSVG(2) : g.net ? netGoalSVG() : pieceSVG(g.bit, null)) + '<b>' + g.left + '</b></div>').join('');
+  d.innerHTML = '<div class="ls-card"><div class="ls-title">Bana ' + (G.level+1) + '</div><div class="ls-goals">' + goals + '</div><div class="ls-moves">' + G.moves + ' drag</div></div>';
+  $('#game').appendChild(d);
+  const hide = () => { if(!d.parentNode) return; d.classList.add('out'); setTimeout(() => d.remove(), 350); };
+  d.addEventListener('pointerdown', hide);
+  setTimeout(hide, 1900);
 }
 
 // Visa en kort förklaring första gången ett nytt hinder dyker upp.
@@ -145,6 +167,7 @@ function levelIntro(L){
   if((has('1') || has('2')) && !save.seenTips.stone){ save.seenTips.stone = 1; tip = '<h2>Nytt: Stenblock</h2><div class="tip-pic">' + stoneSVG(2) + stoneSVG(1) + '</div><p>Stenblock kan inte flyttas. Gör en matchning <b>bredvid</b> stenen för att spräcka den. Vissa stenar har två lager.</p>'; }
   else if(has('n') && !save.seenTips.net){ save.seenTips.net = 1; tip = '<h2>Nytt: Fisknät</h2><div class="tip-pic">' + netGoalSVG() + '</div><p>En pjäs i ett nät sitter fast. Matcha pjäsen (eller spräng den) så går nätet sönder och pjäsen blir fri.</p>'; }
   if(tip){ persist(); modal(tip + '<div class="row"><button class="btn" data-m="close">Uppfattat!</button></div>'); }
+  return !!tip;
 }
 
 /* ---------------- Pågående bana: spara & återuppta ---------------- */
@@ -186,7 +209,7 @@ function resumeGame(a){
     if(x[2] === 1 && t >= 0) p.net = true;
     return p;
   }));
-  G = { level:a.level, board, types, moves:a.moves, goals:a.goals.map(g => ({...g, left: Math.max(0, +g.left||0)})), sand:a.sand.map(r => r.map(v => clamp(+v||0,0,3))), score:+a.score||0, busy:false, over:false, sel:null, combo:0, lastAction: Date.now(), hintShown:false, hits: new Set() };
+  G = { uid: Date.now() + Math.random(), level:a.level, board, types, moves:a.moves, goals:a.goals.map(g => ({...g, left: Math.max(0, +g.left||0)})), sand:a.sand.map(r => r.map(v => clamp(+v||0,0,3))), score:+a.score||0, busy:false, over:false, sel:null, combo:0, lastAction: Date.now(), hintShown:false, hits: new Set() };
   show('game');
   layoutBoard();
   renderAll();

@@ -199,6 +199,7 @@ async function settle(pref){
       banner(words[Math.min(G.combo, words.length-1)] + ' ×' + G.combo, 850);
       sfx.chain(G.combo);
       if(G.combo >= 4) fxShake(1);
+      if(G.combo >= 3) gameBgCheer(1);
     }
   }
   G.combo = 0;
@@ -251,7 +252,7 @@ async function trySwap(r1,c1,r2,c2){
     const cleared = new Map(), queue = [];
     if(isBomb(A) && isBomb(B)){
       for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) clearAt(r,c,cleared,queue,true);
-      banner('Bubbelstorm!', 900); fxShake(2);
+      banner('Bubbelstorm!', 900); fxShake(2); gameBgCheer(3);
     } else {
       const bomb = isBomb(A) ? A : B, other = isBomb(A) ? B : A;
       const br = isBomb(A) ? r2 : r1, bcc = isBomb(A) ? c2 : c1;
@@ -298,7 +299,7 @@ async function trySwap(r1,c1,r2,c2){
     }
     rows.forEach(r => { if(r>=0 && r<ROWS) for(let c=0;c<COLS;c++) clearAt(r,c,cleared,queue,true); });
     cols.forEach(c => { if(c>=0 && c<COLS) for(let r=0;r<ROWS;r++) clearAt(r,c,cleared,queue,true); });
-    banner(name, 900); sfx.combo(); comboFlash(rows, cols); fxShake(2);
+    banner(name, 900); sfx.combo(); comboFlash(rows, cols); fxShake(2); gameBgCheer(2);
     G.moves--;
     await applyClears(cleared, queue, [], null);
     await settle(null);
@@ -412,7 +413,7 @@ function winLevel(movesLeft){
   if(G.level + 2 > save.unlocked) save.unlocked = Math.min(LEVEL_COUNT, G.level + 2);
   const themeTxt = themeUnlockText(prevUnlocked);
   persist(); updateCoins();
-  sfx.win(); fxConfetti();
+  sfx.win(); fxConfetti(); gameBgCheer(3);
   const last = G.level + 1 >= LEVEL_COUNT;
   modal('<h2>Banan klar!</h2>' +
     '<div class="stars">' + [0,1,2].map(i => '<span class="' + (i < stars ? 'st-on' : 'st-off') + '" style="animation-delay:' + (0.25 + i*0.3) + 's">★</span>').join('') + '</div>' +
@@ -426,6 +427,7 @@ function winLevel(movesLeft){
     (last ? '' : '<button class="btn" data-m="next">Nästa bana</button>') +
     '<button class="btn blue" data-m="aq">Till akvariet</button>' +
     '<button class="btn gray small" data-m="levels">Alla banor</button></div>');
+  const rw = $('#modal .reward'); if(rw) flyCoins(rw, reward);
 }
 function loseLevel(){
   clearActiveGame();

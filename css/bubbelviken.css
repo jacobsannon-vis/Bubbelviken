@@ -408,3 +408,59 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   /* Ordna-knappen under Butik-knappen så mitten av akvariet hålls fri */
   .aq-bottom #btnAqEdit{position:absolute;left:calc(env(safe-area-inset-left) + 14px);top:calc(100% + 4px)}
 }
+
+/* v3.3: mer liv – flygande pjäser, levande pjäser, fiskar bakom brädet, startkort, banvalskarta */
+.flyer{position:absolute;left:0;top:0;z-index:56;pointer-events:none;will-change:transform}
+.flyer svg{width:100%;height:100%;display:block;filter:drop-shadow(0 0 6px rgba(255,255,255,.9)) drop-shadow(0 3px 3px rgba(0,0,0,.3))}
+.flyer.coinfly{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a8,#ffc83d 45%,#e59a10 80%);border:2px solid #c47d06;box-shadow:0 0 10px rgba(255,220,100,.9)}
+.goal.bump svg,.coins.bump .coin{animation:bump .3s cubic-bezier(.3,1.8,.5,1)}
+@keyframes bump{0%{transform:scale(1.45)}100%{transform:scale(1)}}
+.goal.done-pop{animation:donePop .6s cubic-bezier(.3,1.8,.5,1)}
+@keyframes donePop{0%{transform:scale(1.6) rotate(-10deg)}100%{transform:scale(1) rotate(0)}}
+.hud-box.low{animation:lowPulse .9s ease-in-out infinite;background:linear-gradient(180deg,#fff,#ffe1dd)}
+.hud-box.low .hud-moves{color:#d8382a}
+@keyframes lowPulse{0%,100%{transform:scale(1);box-shadow:0 3px 0 rgba(0,40,80,.35)}50%{transform:scale(1.06);box-shadow:0 3px 0 rgba(0,40,80,.35),0 0 0 4px rgba(255,90,70,.45)}}
+/* pjäserna lever: små rörelser i olika takt */
+.piece .pb{transform-box:fill-box;transform-origin:50% 60%;animation-delay:var(--d,0s);animation-iteration-count:infinite;animation-timing-function:ease-in-out;animation-direction:alternate}
+.piece .pb0{animation-name:pbBob;animation-duration:1.9s}
+.piece .pb1{animation-name:pbWiggle;animation-duration:2.6s}
+.piece .pb2{animation-name:pbSpin;animation-duration:3.4s;transform-origin:50% 50%}
+.piece .pb3{animation-name:pbBreath;animation-duration:2.2s;transform-origin:50% 50%}
+.piece .pb4{animation-name:pbSway;animation-duration:1.7s;transform-origin:50% 100%}
+.piece .pb5{animation-name:pbGrow;animation-duration:2.8s;transform-origin:50% 100%}
+@keyframes pbBob{from{transform:translateY(2%)}to{transform:translateY(-4%)}}
+@keyframes pbWiggle{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+@keyframes pbSpin{from{transform:rotate(-9deg) scale(.98)}to{transform:rotate(9deg) scale(1.03)}}
+@keyframes pbBreath{from{transform:scale(.95)}to{transform:scale(1.05)}}
+@keyframes pbSway{from{transform:skewX(-7deg)}to{transform:skewX(7deg)}}
+@keyframes pbGrow{from{transform:scaleY(.94)}to{transform:scaleY(1.04)}}
+@media (prefers-reduced-motion: reduce){.piece .pb{animation:none}}
+#gameBg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.lvl-start{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(0,25,50,.25);animation:lsBg .3s ease-out}
+.lvl-start.out{animation:lsOut .35s ease-in forwards}
+.ls-card{min-width:230px;max-width:90%;padding:16px 22px 14px;border-radius:26px;background:linear-gradient(180deg,#f6fcff,#d3ecfb);border:4px solid #fff;color:var(--ink);text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.4);animation:lsIn .5s cubic-bezier(.3,1.6,.5,1)}
+.ls-title{font-size:30px;font-weight:900;color:#1077b8}
+.ls-goals{display:flex;gap:14px;justify-content:center;margin:10px 0 6px}
+.ls-goal{display:flex;flex-direction:column;align-items:center;font-size:20px}
+.ls-goal svg{width:46px;height:46px}
+.ls-moves{font-weight:800;opacity:.8}
+@keyframes lsIn{0%{transform:translateY(-60px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+@keyframes lsBg{from{opacity:0}to{opacity:1}}
+@keyframes lsOut{to{opacity:0;transform:translateY(40px) scale(.9)}}
+.lvl-map{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:22px;margin:8px 2px 0;box-shadow:inset 0 0 0 3px rgba(255,255,255,.25),inset 0 -30px 40px rgba(0,0,0,.15);display:block;padding:0}
+.map-inner{position:relative;width:100%}
+.map-path{position:absolute;left:0;top:0}
+.lvl-map .lvl{position:absolute;transform:translate(-50%,-50%);z-index:2}
+.lvl-map .lvl.next{animation:nextPulseMap 1.6s ease-in-out infinite}
+@keyframes nextPulseMap{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.1)}}
+.map-me{position:absolute;width:64px;height:48px;z-index:3;pointer-events:none;animation:logoBob 2.4s ease-in-out infinite}
+.map-me svg{width:100%;height:100%;animation:none}
+.map-me.flip svg{transform:scaleX(1)}
+.map-me:not(.flip) svg{transform:scaleX(-1)}
+@media (orientation: landscape) and (max-height: 560px) {
+  .lvl-map{margin-top:4px}
+  .lvl-map .lvl{width:56px;height:56px;font-size:21px}
+  .ls-card{padding:10px 18px 10px}
+  .ls-title{font-size:24px}
+  .ls-goal svg{width:38px;height:38px}
+}

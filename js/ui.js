@@ -9,6 +9,7 @@ function show(name){
   try{ ['home','levels','game','akvarium','shop','sudoku'].forEach(n => $('#app').classList.toggle('land-' + n, n === name)); }catch(e){}
   if(name !== 'akvarium' && typeof aqEdit !== 'undefined' && aqEdit) setAqEdit(false);
   if(name === 'akvarium'){ startAq(); showAqTip(); renderClam(); } else stopAq();
+  if(name === 'game') gameBgStart(); else gameBgStop();
   if(name === 'home') setTimeout(() => { if(current === 'home') checkDailyGift(); }, 500);
   if(name === 'home') renderHome();
   if(name === 'levels') renderLevels();
@@ -35,18 +36,61 @@ function renderLevels(){
   $('#chapTitle').innerHTML = 'Kapitel ' + (ch+1) + ': ' + chapterName(ch) + '<span class="chap-sub">★ ' + chStars + ' av ' + ((to-from)*3) + '</span>';
   $('#chapPrev').disabled = ch <= 0;
   $('#chapNext').disabled = ch >= maxCh;
-  const grid = $('#lvlGrid'); grid.innerHTML = '';
-  for(let i=from;i<to;i++){
+  // v3.3: banorna ligger längs en slingrande stig under vattnet, bana 1 längst ner
+  const grid = $('#lvlGrid'); grid.innerHTML = ''; grid.className = 'lvl-map';
+  const T = THEMES[ch % THEMES.length];
+  grid.style.background = 'linear-gradient(180deg,' + T.water[1] + ' 0%,' + T.water[2] + ' 45%,' + T.water[3] + ' 85%,' + T.sand[2] + ' 100%)';
+  const n = to - from;
+  const W = Math.max(260, grid.clientWidth || 360);
+  const rowH = 86, pad = 70, H = n * rowH + pad * 2;
+  const amp = Math.min(W * 0.3, 150);
+  const inner = document.createElement('div'); inner.className = 'map-inner'; inner.style.height = H + 'px';
+  const pts = [];
+  for(let k=0;k<n;k++) pts.push([W/2 + amp * Math.sin(k * 0.95 + ch), H - pad - k * rowH]);
+  // stigen: mjuk kurva genom alla punkter
+  let d = 'M' + pts[0][0].toFixed(1) + ' ' + (pts[0][1] + pad*0.8).toFixed(1) + ' L' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
+  for(let k=1;k<n;k++){ const a = pts[k-1], b = pts[k], my = (a[1] + b[1]) / 2; d += ' C' + a[0].toFixed(1) + ' ' + my.toFixed(1) + ' ' + b[0].toFixed(1) + ' ' + my.toFixed(1) + ' ' + b[0].toFixed(1) + ' ' + b[1].toFixed(1); }
+  let svg = '<svg class="map-path" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">';
+  svg += '<path d="' + d + '" stroke="rgba(0,30,60,.25)" stroke-width="30" fill="none" stroke-linecap="round" transform="translate(0,4)"/>';
+  svg += '<path d="' + d + '" stroke="#f3dca6" stroke-width="24" fill="none" stroke-linecap="round"/>';
+  svg += '<path d="' + d + '" stroke="#d9b978" stroke-width="4" fill="none" stroke-dasharray="2 14" stroke-linecap="round"/>';
+  // dekor längs stigen: växter, snäckor och stenar på motsatt sida om kurvan
+  const decoT = [4, 5, 1, 2, 4, 3];
+  for(let k=0;k<n;k++){
+    const side = Math.sin(k * 0.95 + ch) > 0 ? -1 : 1;
+    const x = pts[k][0] + side * (amp * 0.9 + 40), y = pts[k][1] + 10;
+    if(x < 18 || x > W - 18) continue;
+    const t = decoT[(k + ch) % decoT.length];
+    svg += '<g transform="translate(' + (x - 22).toFixed(1) + ',' + (y - 22).toFixed(1) + ') scale(.44)" opacity=".85">' + PIECES[t].svg.replace(/id="g(\w+)"/g, 'id="m$1' + k + '"').replace(/url\(#g(\w+)\)/g, 'url(#m$1' + k + ')') + '</g>';
+  }
+  svg += '</svg>';
+  inner.innerHTML = svg;
+  for(let k=0;k<n;k++){
+    const i = from + k;
     const b = document.createElement('button');
     const st = save.stars[i]||0;
     const locked = i+1 > save.unlocked;
-    b.className = 'lvl' + (locked ? ' locked' : st ? ' done' : '') + (!locked && i+1 === save.unlocked && !st ? ' next' : '');
+    const isNext = !locked && i+1 === save.unlocked && !st;
+    b.className = 'lvl' + (locked ? ' locked' : st ? ' done' : '') + (isNext ? ' next' : '');
+    b.style.left = pts[k][0] + 'px'; b.style.top = pts[k][1] + 'px';
     b.innerHTML = locked ? '🔒' : (i+1) + '<span class="stars">' + (st ? '★'.repeat(st) : '&nbsp;') + '</span>';
     b.setAttribute('aria-label', 'Bana ' + (i+1) + (locked ? ', låst' : ''));
     b.addEventListener('click', () => { if(locked){ toast('Klara bana ' + i + ' först'); return; } startLevel(i); });
-    grid.appendChild(b);
+    inner.appendChild(b);
+    if(isNext || (k === n-1 && !locked && save.unlocked > to)){
+      const m = document.createElement('div'); m.className = 'map-me';
+      m.style.left = (pts[k][0] + (pts[k][0] > W/2 ? -78 : 44)) + 'px'; m.style.top = (pts[k][1] - 30) + 'px';
+      m.innerHTML = $('.logo-fish').outerHTML;
+      if(pts[k][0] > W/2) m.classList.add('flip');
+      inner.appendChild(m);
+    }
   }
+  grid.appendChild(inner);
+  // rulla så att nästa bana syns
+  const cur = Math.min(n-1, Math.max(0, save.unlocked - 1 - from));
+  requestAnimationFrame(() => { grid.scrollTop = Math.max(0, pts[cur][1] - grid.clientHeight * 0.6); });
 }
+window.addEventListener('resize', () => { if(current === 'levels') renderLevels(); });
 $('#chapPrev').addEventListener('click', () => { if(viewChapter > 0){ viewChapter--; renderLevels(); } });
 $('#chapNext').addEventListener('click', () => { viewChapter++; renderLevels(); });
 let tipTimer = null;
@@ -173,4 +217,4 @@ function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add
 // Hindra zoomgester och dubbeltryck-zoom på iPhone
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
-document.addEventListener('touchmove', e => { if(!e.target.closest('.shop-scroll,.shop-list,.lvl-grid,.modal')) e.preventDefault(); }, {passive:false});
+document.addEventListener('touchmove', e => { if(!e.target.closest('.shop-scroll,.shop-list,.lvl-grid,.lvl-map,.modal')) e.preventDefault(); }, {passive:false});

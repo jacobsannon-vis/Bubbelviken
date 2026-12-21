@@ -55,6 +55,8 @@ const sfx = {
   net(){ tone(300,.08,'triangle',.08,0,-120); tone(450,.1,'triangle',.06,.05,-150); },
   combo(){ [0,2,4,7,9].forEach((d,i)=>tone(PENTA[d],.18,'square',.035,i*.045)); tone(110,.5,'sine',.15,0,-50); },
   fest(){ blop(1100 + Math.random()*500, .08); },
+  tick(){ tone(1400 + Math.random()*300, .05, 'sine', .035); },
+  cheer(){ [0,4,7].forEach((d,i)=>blop(PENTA[d+2], .07, i*.07)); },
   blub(){ blop(600 + Math.random()*250, .09); },
 };
 

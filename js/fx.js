@@ -116,3 +116,78 @@ function fxFrame(ts){
   if(fxParts.length) requestAnimationFrame(fxFrame);
   else { fxRunning = false; fxc.clearRect(0, 0, fxW, fxH); }
 }
+
+/* ---------------- v3.3: insamlade pjäser flyger till målräknaren ---------------- */
+let flyersLive = 0;
+function flyToGoal(gi, r, c, svg){
+  try{
+    if(flyersLive > 16) return;
+    const box = $('#hudGoals'); if(!box || !$('#game').classList.contains('active')) return;
+    const tgt = box.querySelector('.goal[data-gi="' + gi + '"] svg') || box.querySelector('.goal[data-gi="' + gi + '"]');
+    if(!tgt) return;
+    const a = $('#app').getBoundingClientRect(), tr = tgt.getBoundingClientRect();
+    const [x0, y0] = fxCellXY(r, c);
+    const x1 = tr.left - a.left + tr.width/2, y1 = tr.top - a.top + tr.height/2;
+    const sz = cell * 0.9;
+    const f = document.createElement('div');
+    f.className = 'flyer'; f.innerHTML = svg;
+    f.style.width = sz + 'px'; f.style.height = sz + 'px';
+    $('#app').appendChild(f);
+    flyersLive++;
+    const mx = (x0 + x1) / 2 + (Math.random() - 0.5) * 120, my = Math.min(y0, y1) - 40 - Math.random() * 60;
+    const k = tr.width / sz;
+    const anim = f.animate([
+      {transform: 'translate(' + (x0 - sz/2) + 'px,' + (y0 - sz/2) + 'px) scale(1)', opacity: 1},
+      {transform: 'translate(' + (x0 - sz/2) + 'px,' + (y0 - sz/2 - 14) + 'px) scale(1.25)', opacity: 1, offset: 0.15},
+      {transform: 'translate(' + (mx - sz/2) + 'px,' + (my - sz/2) + 'px) scale(1)', opacity: 1, offset: 0.55},
+      {transform: 'translate(' + (x1 - sz/2) + 'px,' + (y1 - sz/2) + 'px) scale(' + Math.max(0.35, k).toFixed(2) + ')', opacity: 0.9}
+    ], {duration: 620 + Math.random() * 220, easing: 'cubic-bezier(.45,.05,.55,.95)', delay: Math.random() * 120, fill: 'forwards'});
+    const done = () => {
+      f.remove(); flyersLive--;
+      const g = box.querySelector('.goal[data-gi="' + gi + '"]');
+      if(g){ g.classList.remove('bump'); void g.offsetWidth; g.classList.add('bump'); }
+      fxAdd({k:'ring', x: x1, y: y1, r: 4, r2: 26, col: '#ffffff', life: 0.3, w: 3});
+      sfx.tick();
+    };
+    anim.onfinish = done; anim.oncancel = done;
+  }catch(e){}
+}
+
+/* ---------------- Mynt flyger till plånboken ---------------- */
+function flyCoins(fromEl, n){
+  try{
+    const a = $('#app').getBoundingClientRect();
+    const fr = fromEl.getBoundingClientRect();
+    const to = Array.from(document.querySelectorAll('.screen.active [data-coins]'))[0];
+    if(!to) return;
+    const tr = to.parentElement.querySelector('.coin').getBoundingClientRect();
+    const count = Math.min(14, Math.max(4, Math.round(n / 15)));
+    for(let i=0;i<count;i++){
+      const f = document.createElement('div'); f.className = 'flyer coinfly';
+      $('#app').appendChild(f);
+      const x0 = fr.left - a.left + fr.width*0.3 + Math.random()*fr.width*0.4, y0 = fr.top - a.top + fr.height/2;
+      const x1 = tr.left - a.left + tr.width/2, y1 = tr.top - a.top + tr.height/2;
+      const mx = x0 + (Math.random()-0.5)*160, my = y0 - 60 - Math.random()*80;
+      const anim = f.animate([
+        {transform: 'translate(' + (x0-12) + 'px,' + (y0-12) + 'px) scale(.4)', opacity: 0},
+        {transform: 'translate(' + (mx-12) + 'px,' + (my-12) + 'px) scale(1.2)', opacity: 1, offset: 0.4},
+        {transform: 'translate(' + (x1-12) + 'px,' + (y1-12) + 'px) scale(.8)', opacity: 1}
+      ], {duration: 700 + i*45, easing: 'cubic-bezier(.5,0,.5,1)', delay: 250 + i*60, fill: 'both'});
+      anim.onfinish = () => { f.remove(); sfx.tick(); const c = to.parentElement; c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); };
+    }
+  }catch(e){}
+}
+
+/* ---------------- Glitter: något glittrar hela tiden på brädet ---------------- */
+setInterval(() => {
+  try{
+    if(fxCalm || !G || G.over || !$('#game').classList.contains('active') || document.hidden) return;
+    if($('#modalBg').classList.contains('show')) return;
+    for(let k=0;k<2;k++){
+      const r = Math.floor(Math.random()*ROWS), c = Math.floor(Math.random()*COLS), p = G.board[r] && G.board[r][c];
+      if(!p || p.t < 0) continue;
+      const [x, y] = fxCellXY(r, c);
+      fxAdd({k:'star', x: x + (Math.random()-.5)*cell*0.6, y: y + (Math.random()-.5)*cell*0.6, r: 4 + Math.random()*4, col: '#ffffff', life: 0.7, rot: Math.random()*3});
+    }
+  }catch(e){}
+}, 900);
