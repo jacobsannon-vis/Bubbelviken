@@ -14,7 +14,7 @@ function normalizeSave(o){
   }
   if(!d.fish.solfenan) d.fish.solfenan = 1;
   d.coins = Math.max(0, Math.floor(+d.coins || 0));
-  d.unlocked = clamp(Math.floor(+d.unlocked || 1), 1, 20);
+  d.unlocked = clamp(Math.floor(+d.unlocked || 1), 1, 1000); // samma som LEVEL_COUNT i levels.js (den filen laddas senare)
   return d;
 }
 function readRaw(){

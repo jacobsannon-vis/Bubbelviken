@@ -23,6 +23,20 @@ function makeBoard(types){
 }
 
 function isBomb(p){ return p && p.t === BOMB; }
+function isStone(p){ return !!p && p.t === STONE; }
+// Fasta rutor: stenblock och pjäser i fisknät. De kan inte flyttas och faller inte.
+function isFixed(p){ return !!p && (p.t === STONE || !!p.net); }
+
+// Lägg banans hinder (stenblock och fisknät) på ett nytt bräde.
+function applyObstacles(b, L){
+  if(!L || !L.grid) return b;
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    const ch = (L.grid[r] || '')[c];
+    if(ch === '1' || ch === '2') b[r][c] = {id: uid++, t: STONE, sp: null, hp: +ch};
+    else if(ch === 'n') b[r][c].net = true;
+  }
+  return b;
+}
 
 // Hitta alla raka serier (>=3) av samma sort. Bomber matchar aldrig själva.
 function findRuns(b){
@@ -31,7 +45,7 @@ function findRuns(b){
     let c=0;
     while(c<COLS){
       const p=b[r][c];
-      if(!p || isBomb(p)){ c++; continue; }
+      if(!p || p.t < 0){ c++; continue; }
       let e=c; while(e+1<COLS && b[r][e+1] && b[r][e+1].t===p.t) e++;
       if(e-c+1>=3){ const cells=[]; for(let k=c;k<=e;k++) cells.push([r,k]); runs.push({dir:'h', t:p.t, cells}); }
       c=e+1;
@@ -41,7 +55,7 @@ function findRuns(b){
     let r=0;
     while(r<ROWS){
       const p=b[r][c];
-      if(!p || isBomb(p)){ r++; continue; }
+      if(!p || p.t < 0){ r++; continue; }
       let e=r; while(e+1<ROWS && b[e+1][c] && b[e+1][c].t===p.t) e++;
       if(e-r+1>=3){ const cells=[]; for(let k=r;k<=e;k++) cells.push([k,c]); runs.push({dir:'v', t:p.t, cells}); }
       r=e+1;
@@ -56,6 +70,7 @@ function swapCells(b, r1,c1,r2,c2){ const t=b[r1][c1]; b[r1][c1]=b[r2][c2]; b[r2
 function swapValid(b, r1,c1,r2,c2){
   const a=b[r1][c1], d=b[r2][c2];
   if(!a || !d) return false;
+  if(isFixed(a) || isFixed(d)) return false;
   if(isBomb(a) || isBomb(d)) return true;
   if(a.sp && d.sp) return true;
   swapCells(b,r1,c1,r2,c2);

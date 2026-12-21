@@ -14,17 +14,27 @@ function show(name){
   updateCoins();
 }
 function renderHome(){
-  const lvl = Math.min(save.unlocked, LEVELS.length);
-  const allDone = LEVELS.every((_, i) => save.stars[i] > 0);
-  $('#homeLvl').textContent = lvl;
-  $('#btnPlay').innerHTML = allDone ? 'Spela bana ' + lvl + ' igen' : 'Spela bana <span id="homeLvl">' + lvl + '</span>';
+  const lvl = Math.min(save.unlocked, LEVEL_COUNT);
+  $('#btnPlay').innerHTML = 'Spela bana <span id="homeLvl">' + lvl + '</span>';
   const fishCount = Object.values(save.fish).reduce((a,b)=>a+b,0);
   const done = Object.values(save.stars).filter(s => s>0).length;
-  $('#homeStats').textContent = done + ' av ' + LEVELS.length + ' banor klara · ' + fishCount + (fishCount===1 ? ' fisk' : ' fiskar') + ' i akvariet';
+  $('#homeStats').textContent = done + (done === 1 ? ' bana klar · ' : ' banor klara · ') + fishCount + (fishCount===1 ? ' fisk' : ' fiskar') + ' i akvariet';
 }
+// Kapitel om 20 banor. Visar kapitlet med nästa ospelade bana, och man kan bläddra.
+const CHAPTER_NAMES = ['Grunda viken','Tångskogen','Korallrevet','Sjunkna skeppet','Pärlgrottan','Kelpklippan','Månljusbukten','Djuphavsdalen','Isfjorden','Vulkanbubblorna'];
+let viewChapter = null;
+function chapterName(ch){ return CHAPTER_NAMES[ch % CHAPTER_NAMES.length] + (ch >= CHAPTER_NAMES.length ? ' ' + (Math.floor(ch / CHAPTER_NAMES.length) + 1) : ''); }
 function renderLevels(){
+  const maxCh = Math.floor((Math.min(save.unlocked, LEVEL_COUNT) - 1) / CHAPTER);
+  if(viewChapter == null || viewChapter > maxCh) viewChapter = maxCh;
+  const ch = viewChapter;
+  const from = ch * CHAPTER, to = Math.min(LEVEL_COUNT, from + CHAPTER);
+  let chStars = 0; for(let i=from;i<to;i++) chStars += save.stars[i] || 0;
+  $('#chapTitle').innerHTML = 'Kapitel ' + (ch+1) + ': ' + chapterName(ch) + '<span class="chap-sub">★ ' + chStars + ' av ' + ((to-from)*3) + '</span>';
+  $('#chapPrev').disabled = ch <= 0;
+  $('#chapNext').disabled = ch >= maxCh;
   const grid = $('#lvlGrid'); grid.innerHTML = '';
-  LEVELS.forEach((_, i) => {
+  for(let i=from;i<to;i++){
     const b = document.createElement('button');
     const st = save.stars[i]||0;
     const locked = i+1 > save.unlocked;
@@ -33,8 +43,10 @@ function renderLevels(){
     b.setAttribute('aria-label', 'Bana ' + (i+1) + (locked ? ', låst' : ''));
     b.addEventListener('click', () => { if(locked){ toast('Klara bana ' + i + ' först'); return; } startLevel(i); });
     grid.appendChild(b);
-  });
+  }
 }
+$('#chapPrev').addEventListener('click', () => { if(viewChapter > 0){ viewChapter--; renderLevels(); } });
+$('#chapNext').addEventListener('click', () => { viewChapter++; renderLevels(); });
 let tipTimer = null;
 function showAqTip(){ const t = $('#aqTip'); t.style.opacity = 1; clearTimeout(tipTimer); tipTimer = setTimeout(() => t.style.opacity = 0, 4000); }
 
@@ -44,7 +56,7 @@ $('#modal').addEventListener('click', e => {
   const b = e.target.closest('[data-m]'); if(!b) return;
   const m = b.dataset.m;
   closeModal();
-  if(m === 'next') startLevel(Math.min(G.level+1, LEVELS.length-1));
+  if(m === 'next') startLevel(Math.min(G.level+1, LEVEL_COUNT-1));
   else if(m === 'retry') startLevel(G.level);
   else if(m === 'aq') show('akvarium');
   else if(m === 'levels') show('levels');
@@ -102,14 +114,15 @@ function doImport(){
 }
 function doJump(){
   const el = $('#jumpSel'); if(!el) return;
-  const n = clamp(parseInt(el.value,10) || 1, 1, LEVELS.length);
+  const n = clamp(parseInt(el.value,10) || 1, 1, LEVEL_COUNT);
   if(n > save.unlocked){ save.unlocked = n; }
   persist(); closeModal();
   startLevel(n-1);
   toast('Startar bana ' + n);
 }
 function openSettings(){
-  let opts = ''; for(let i=1;i<=LEVELS.length;i++) opts += '<option value="' + i + '"' + (i === Math.min(save.unlocked, LEVELS.length) ? ' selected' : '') + '>Bana ' + i + '</option>';
+  const maxJump = Math.max(LEVELS.length, Math.min(save.unlocked, LEVEL_COUNT));
+  let opts = ''; for(let i=1;i<=maxJump;i++) opts += '<option value="' + i + '"' + (i === Math.min(save.unlocked, LEVEL_COUNT) ? ' selected' : '') + '>Bana ' + i + '</option>';
   modal('<h2>Inställningar</h2><p>Bubbelviken sparar automatiskt, även mitt i en bana.</p><div class="row">' +
     '<button class="btn blue" data-m="sound">Ljud: ' + (save.sound ? 'på' : 'av') + '</button>' +
     '<div style="display:flex;gap:8px;align-items:center"><select id="jumpSel" style="flex:1;min-height:44px;font-size:17px;border-radius:12px;border:2px solid #9cc6e0;padding:0 8px;color:#0b3550;background:#fff">' + opts + '</select><button class="btn small" data-m="jump">Hoppa dit</button></div>' +
@@ -141,11 +154,11 @@ $$('[data-go]').forEach(b => {
   b.addEventListener('pointercancel', () => { down = null; });
   b.addEventListener('click', e => { if(e.detail !== 0 && Date.now() - navLastPointer < 900) return; show(b.dataset.go); });
 });
-$('#btnPlay').addEventListener('click', () => { audio(); startLevel(Math.min(save.unlocked, LEVELS.length)-1); });
+$('#btnPlay').addEventListener('click', () => { audio(); startLevel(Math.min(save.unlocked, LEVEL_COUNT)-1); });
 $('#btnLevels').addEventListener('click', () => show('levels'));
 $('#btnAq').addEventListener('click', () => show('akvarium'));
 $('#btnShop').addEventListener('click', () => show('shop'));
-$('#btnAqPlay').addEventListener('click', () => startLevel(Math.min(save.unlocked, LEVELS.length)-1));
+$('#btnAqPlay').addEventListener('click', () => startLevel(Math.min(save.unlocked, LEVEL_COUNT)-1));
 
 let toastTimer = null;
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200); }

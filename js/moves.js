@@ -13,6 +13,8 @@ function clearAt(r, c, cleared, queue, bySpecial){
   if(cleared.has(k)) return;
   const p = G.board[r][c];
   if(!p) return;
+  // Stenblock och fisknät tar en träff i stället för att försvinna direkt
+  if(p.t === STONE || p.net){ G.hits.add(k); return; }
   cleared.set(k, {r,c,p});
   if(p.sp || isBomb(p)) queue.push({r,c,p});
 }
@@ -67,6 +69,8 @@ async function resolveMatches(runs, pref){
   groups.forEach(gr => {
     const cells = new Set(); gr.forEach(run => run.cells.forEach(([r,c]) => cells.add(key(r,c))));
     gr.forEach(run => run.cells.forEach(([r,c]) => clearAt(r,c,cleared,queue)));
+    // Matchningar spräcker stenblock som ligger precis bredvid
+    gr.forEach(run => run.cells.forEach(([r,c]) => [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr,dc]) => { const rr=r+dr, cc=c+dc; if(inB(rr,cc) && isStone(b[rr][cc])) G.hits.add(key(rr,cc)); })));
     let make = null;
     const t = gr[0].t;
     const straight5 = gr.find(run => run.cells.length >= 5);
@@ -75,10 +79,16 @@ async function resolveMatches(runs, pref){
     if(straight5) make = {bomb:true};
     else if(cross) make = {sp:'x'};
     else if(four) make = {sp: four.dir === 'h' ? 'v' : 'h'};
+    let spot = null;
     if(make){
-      let spot = null;
-      if(pref && cells.has(key(pref[0],pref[1]))) spot = pref;
-      else { const run = straight5 || four || gr[0]; spot = run.cells[Math.floor(run.cells.length/2)]; }
+      if(pref && cells.has(key(pref[0],pref[1])) && !isFixed(b[pref[0]][pref[1]])) spot = pref;
+      else {
+        const run = straight5 || four || gr[0];
+        const free = run.cells.filter(([r,c]) => !isFixed(b[r][c]));
+        spot = free.length ? free[Math.floor(free.length/2)] : null;
+      }
+    }
+    if(make && spot){
       created.push({r:spot[0], c:spot[1], t, ...make});
       cleared.delete(key(spot[0], spot[1]));
     }
@@ -114,7 +124,13 @@ async function applyClears(cleared, queue, created, bombColorFirst){
     const el = makePieceEl(np); pos(el, m.r, m.c);
     if(cleanSand(m.r, m.c)) sandChanged = true;
   });
-  G.score += n * 10 * (1 + G.combo);
+  // stenblock och fisknät som träffats
+  let hitN = 0;
+  if(G.hits && G.hits.size){
+    G.hits.forEach(k => { if(hitObstacle(Math.floor(k/COLS), k%COLS)) hitN++; });
+    G.hits.clear();
+  }
+  G.score += n * 10 * (1 + G.combo) + hitN * 20;
   if(n) sfx.match(G.combo);
   if(sandChanged) drawBackground();
   renderHUD();
@@ -125,29 +141,36 @@ async function applyClears(cleared, queue, created, bombColorFirst){
 async function gravity(){
   const b = G.board;
   const moves = [];
+  // Varje kolumn delas upp i delar mellan fasta rutor (stenblock, pjäser i nät).
+  // Pjäserna faller nedåt inom sin del och nya pjäser fyller på uppifrån.
   for(let c=0;c<COLS;c++){
-    let write = ROWS-1;
-    for(let r=ROWS-1;r>=0;r--){
-      if(b[r][c]){
-        if(write !== r){ b[write][c] = b[r][c]; b[r][c] = null; moves.push({p:b[write][c], r:write, c}); }
-        write--;
+    let r = ROWS-1;
+    while(r >= 0){
+      if(isFixed(b[r][c])){ r--; continue; }
+      let top = r; while(top-1 >= 0 && !isFixed(b[top-1][c])) top--;
+      let write = r;
+      for(let k=r;k>=top;k--){
+        if(b[k][c]){
+          if(write !== k){ b[write][c] = b[k][c]; b[k][c] = null; moves.push({p:b[write][c], r:write, c}); }
+          write--;
+        }
       }
-    }
-    let spawn = 1;
-    for(let r=write;r>=0;r--){
-      const p = newPiece(randType(G.types));
-      b[r][c] = p;
-      const el = makePieceEl(p);
-      el.style.transition = 'none';
-      pos(el, r - (write+1) - 0 , c);
-      el.style.transform = 'translate('+(c*cell)+'px,'+((r - write - 1)*cell)+'px)';
-      moves.push({p, r, c, spawn:true});
-      spawn++;
+      const gap = write - top + 1;
+      for(let k=write;k>=top;k--){
+        const p = newPiece(randType(G.types));
+        b[k][c] = p;
+        const el = makePieceEl(p);
+        el.style.transition = 'none';
+        el.style.transform = 'translate('+(c*cell)+'px,'+((k - gap)*cell)+'px)';
+        if(top > 0) el.style.opacity = '0';
+        moves.push({p, r:k, c, spawn:true, fade: top > 0});
+      }
+      r = top - 1;
     }
   }
   if(moves.length){
     void boardEl.offsetWidth;
-    moves.forEach(m => { const el = els.get(m.p.id); if(!el) return; el.style.transition = ''; el.classList.add('fall'); pos(el, m.r, m.c); });
+    moves.forEach(m => { const el = els.get(m.p.id); if(!el) return; el.style.transition = ''; if(m.fade) el.style.opacity = ''; el.classList.add('fall'); pos(el, m.r, m.c); });
     await sleep(280);
     moves.forEach(m => { const el = els.get(m.p.id); if(el) el.classList.remove('fall'); });
   }
@@ -177,12 +200,12 @@ async function ensureMoves(){
 
 function shuffleBoard(){
   const b = G.board;
-  const items = [];
-  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) items.push(b[r][c]);
+  const items = [], spots = [];
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) if(!isFixed(b[r][c])){ items.push(b[r][c]); spots.push([r,c]); }
   let guard = 0;
   do {
     for(let i=items.length-1;i>0;i--){ const j=ri(i+1); [items[i], items[j]] = [items[j], items[i]]; }
-    let k=0; for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) b[r][c] = items[k++];
+    spots.forEach(([r,c], k) => { b[r][c] = items[k]; });
   } while((findRuns(b).length || !findHint(b)) && guard++ < 200);
 }
 
@@ -191,6 +214,11 @@ async function trySwap(r1,c1,r2,c2){
   if(!G || G.busy || G.over) return;
   if(!inB(r2,c2)) return;
   if(!inB(r1,c1) || !G.board[r1][c1] || !G.board[r2][c2]) return;
+  if(isFixed(G.board[r1][c1]) || isFixed(G.board[r2][c2])){
+    sfx.bad(); clearSel();
+    [G.board[r1][c1], G.board[r2][c2]].forEach(p => { const el = isFixed(p) && els.get(p.id); if(el){ el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); } });
+    return;
+  }
   const game = G;
   game.busy = true; clearSel(); clearHint(); game.lastAction = Date.now();
   try{
@@ -235,11 +263,28 @@ async function trySwap(r1,c1,r2,c2){
     handled = true;
     const cleared = new Map(), queue = [];
     clearAt(r1,c1,cleared,queue,true); clearAt(r2,c2,cleared,queue,true);
+    // De två specialpjäserna slås ihop till en större effekt i stället för att smälla var för sig
+    for(let i=queue.length-1;i>=0;i--) if(queue[i].p === A || queue[i].p === B) queue.splice(i,1);
     // Båda ligger nu på varandras platser: A på (r2,c2), B på (r1,c1)
-    if(A.sp === 'a' || B.sp === 'a'){
-      const rr = r2, cc = c2;
+    const rr = r2, cc = c2;
+    const line = sp => sp === 'h' || sp === 'v';
+    const rows = new Set(), cols = new Set();
+    let name = '';
+    if(A.sp === 'a' || B.sp === 'a' || (A.sp === 'x' && B.sp === 'x')){
+      // Superkors: stor ruta 5x5 plus hela raden och kolumnen
       for(let r=rr-2;r<=rr+2;r++) for(let c=cc-2;c<=cc+2;c++) if(inB(r,c)) clearAt(r,c,cleared,queue,true);
+      rows.add(rr); cols.add(cc); name = 'Megasmäll!';
+    } else if(line(A.sp) && line(B.sp)){
+      // Rand + rand: kors genom hela brädet
+      rows.add(rr); cols.add(cc); name = 'Korseld!';
+    } else {
+      // Rand + kors: tre rader och tre kolumner
+      for(let d=-1; d<=1; d++){ rows.add(rr+d); cols.add(cc+d); }
+      name = 'Trippelkors!';
     }
+    rows.forEach(r => { if(r>=0 && r<ROWS) for(let c=0;c<COLS;c++) clearAt(r,c,cleared,queue,true); });
+    cols.forEach(c => { if(c>=0 && c<COLS) for(let r=0;r<ROWS;r++) clearAt(r,c,cleared,queue,true); });
+    banner(name, 900); sfx.combo(); comboFlash(rows, cols);
     G.moves--;
     await applyClears(cleared, queue, [], null);
     await settle(null);
@@ -288,28 +333,73 @@ function repairBoard(){
 
 function checkEnd(){
   if(G.over) return;
-  if(goalsDone()){ G.over = true; setTimeout(winLevel, 350); }
+  if(goalsDone()){ G.over = true; setTimeout(finale, 350); }
   else if(G.moves <= 0){ G.over = true; setTimeout(loseLevel, 350); }
 }
 
 function starsFor(movesLeft, total){ const f = movesLeft/total; return f >= 0.35 ? 3 : f >= 0.15 ? 2 : 1; }
 
-function winLevel(){
+// Avslutningsfest: drag som blir kvar blir randiga pjäser som smäller av. Ger extra poäng.
+async function finale(){
+  const game = G;
+  const left = game.moves;
   clearActiveGame();
-  const L = LEVELS[G.level];
+  if(left > 0){
+    game.busy = true;
+    try{
+      banner('Bubbelfest!', 1300); await sleep(450);
+      const n = Math.min(left, 12);
+      for(let i=0;i<n;i++){
+        if(G !== game) return;
+        const cand = [];
+        for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ const p = G.board[r][c]; if(p && p.t >= 0 && !p.sp && !p.net) cand.push([r,c]); }
+        if(!cand.length) break;
+        const [r,c] = cand[ri(cand.length)]; const p = G.board[r][c];
+        p.sp = rng() < 0.5 ? 'h' : 'v'; refreshPieceEl(p);
+        G.moves--; renderHUD(); sfx.fest(); floatText(r, c, '+1');
+        game.lastAction = Date.now();
+        await sleep(120);
+      }
+      for(let round=0; round<6; round++){
+        if(G !== game) return;
+        const cleared = new Map(), queue = [];
+        for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ const p = G.board[r][c]; if(p && (p.sp || isBomb(p)) && !p.net) clearAt(r,c,cleared,queue,true); }
+        if(!cleared.size) break;
+        game.lastAction = Date.now();
+        await applyClears(cleared, queue, [], null);
+        await settle(null);
+      }
+    } catch(err){ logError(err); }
+    finally { game.busy = false; }
+  }
+  if(G !== game) return;
+  winLevel(left);
+}
+
+// Kort ljusblixt längs raderna/kolumnerna vid en kombination
+function comboFlash(rows, cols){
+  const mk = (st) => { const d = document.createElement('div'); d.className = 'beam'; Object.assign(d.style, st); boardEl.appendChild(d); setTimeout(() => d.remove(), 520); };
+  rows.forEach(r => { if(r>=0 && r<ROWS) mk({left:'0px', top:(r*cell)+'px', width:(COLS*cell)+'px', height:cell+'px'}); });
+  cols.forEach(c => { if(c>=0 && c<COLS) mk({left:(c*cell)+'px', top:'0px', width:cell+'px', height:(ROWS*cell)+'px'}); });
+}
+
+function winLevel(movesLeft){
+  clearActiveGame();
+  const L = getLevel(G.level);
+  if(movesLeft == null) movesLeft = G.moves;
   const first = !(save.stars[G.level] > 0);
-  const stars = starsFor(G.moves, L.moves);
-  const reward = (first ? 50 + G.level*5 : 15) + G.moves*2;
+  const stars = starsFor(movesLeft, L.moves);
+  const reward = (first ? 50 + Math.min(G.level, 40)*5 : 15) + movesLeft*2;
   save.coins += reward;
   save.stars[G.level] = Math.max(save.stars[G.level]||0, stars);
-  const nextUnlocked = G.level + 2 > save.unlocked && G.level + 1 < LEVELS.length;
-  if(G.level + 2 > save.unlocked) save.unlocked = Math.min(LEVELS.length, G.level + 2);
+  const nextUnlocked = G.level + 2 > save.unlocked && G.level + 1 < LEVEL_COUNT;
+  if(G.level + 2 > save.unlocked) save.unlocked = Math.min(LEVEL_COUNT, G.level + 2);
   persist(); updateCoins();
   sfx.win();
-  const last = G.level + 1 >= LEVELS.length;
+  const last = G.level + 1 >= LEVEL_COUNT;
   modal('<h2>Banan klar!</h2>' +
     '<div class="stars">' + '★'.repeat(stars) + '<span style="color:#c9d6df">' + '★'.repeat(3-stars) + '</span></div>' +
-    '<p>' + G.score + ' poäng · ' + G.moves + ' drag kvar</p>' +
+    '<p>' + G.score + ' poäng · ' + movesLeft + ' drag kvar</p>' +
     '<div class="reward"><span class="coin"></span>+' + reward + ' mynt</div>' +
     (first ? '' : '<p style="font-size:13px;opacity:.7">Du har klarat banan förut, därför blir belöningen mindre.</p>') +
     (nextUnlocked ? '<p>Bana ' + (G.level+2) + ' är upplåst!</p>' : '') +

@@ -33,4 +33,26 @@ function bombSVG(){
   for(let i=0;i<8;i++){ const a=i*Math.PI/4; rays += '<circle cx="'+(50+30*Math.cos(a)).toFixed(1)+'" cy="'+(51+30*Math.sin(a)).toFixed(1)+'" r="7" fill="'+['#7fdcff','#ff9fc4','#ffb347','#e2c6ff','#7fe096','#ff7b86','#fff27a','#9fd0ff'][i]+'"/>'; }
   return '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="gBomb" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#5a6a8a"/><stop offset="1" stop-color="#10182a"/></radialGradient></defs><circle cx="50" cy="51" r="40" fill="url(#gBomb)" stroke="#fff" stroke-width="3"/>'+rays+'<circle cx="50" cy="51" r="12" fill="#fff"/><ellipse cx="36" cy="34" rx="8" ry="5" fill="#fff" opacity=".45" transform="rotate(-40 36 34)"/></svg>';
 }
-function tileSVG(p){ return p.t === BOMB ? bombSVG() : pieceSVG(p.t, p.sp); }
+// Stenblock (v3.0): grå sten, sprickor när den har ett lager kvar av två
+function stoneSVG(hp){
+  const cracked = hp < 2;
+  return '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="gStone'+hp+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+(cracked?'#b9c4cc':'#9aa8b4')+'"/><stop offset="1" stop-color="'+(cracked?'#7f8d98':'#5d6b78')+'"/></linearGradient></defs>' +
+    '<path d="M14 30 Q12 12 32 10 L70 8 Q90 10 90 30 L92 70 Q90 90 70 92 L30 92 Q10 90 10 70 Z" fill="url(#gStone'+hp+')" stroke="#3f4a55" stroke-width="3.5" stroke-linejoin="round"/>' +
+    '<path d="M22 26 Q30 18 44 18" stroke="#fff" stroke-width="4" fill="none" opacity=".45" stroke-linecap="round"/>' +
+    (hp >= 2 ? '<circle cx="66" cy="34" r="5" fill="#4d5a66" opacity=".55"/><circle cx="34" cy="66" r="6" fill="#4d5a66" opacity=".5"/><circle cx="70" cy="70" r="3.5" fill="#4d5a66" opacity=".5"/><path d="M28 80 Q50 86 74 80" stroke="#5fae5a" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>'
+             : '<path d="M50 12 L44 34 L56 46 L46 64 L54 90 M56 46 L76 52 M44 34 L24 40" stroke="#3f4a55" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>') +
+    '</svg>';
+}
+// Fisknät (v3.0): rep i rutmönster över pjäsen
+function netOverlay(){
+  let d = '';
+  for(let k=0;k<4;k++){ const o = 14 + k*24; d += 'M'+o+' 4 L'+o+' 96 M4 '+o+' L96 '+o+' '; }
+  return '<g class="net"><path d="'+d+'" stroke="#7a4a1c" stroke-width="7" fill="none" stroke-linecap="round" opacity=".9"/><path d="'+d+'" stroke="#e8c48c" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+    [14,38,62,86].map(x => [14,38,62,86].map(y => '<circle cx="'+x+'" cy="'+y+'" r="4.5" fill="#b07a3c"/>').join('')).join('') + '</g>';
+}
+function tileSVG(p){
+  if(p.t === STONE) return stoneSVG(p.hp || 1);
+  let svg = p.t === BOMB ? bombSVG() : pieceSVG(p.t, p.sp);
+  if(p.net) svg = svg.replace(/<\/svg>$/, netOverlay() + '</svg>');
+  return svg;
+}
