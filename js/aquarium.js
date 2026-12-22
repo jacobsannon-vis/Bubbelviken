@@ -88,7 +88,8 @@ function drawThemeBack(T, st, t){
 }
 
 const aq = $('#aqCanvas');
-const ctx = aq.getContext('2d');
+const aqCtx = aq.getContext('2d');
+let ctx = aqCtx; // pekar tillfälligt på ett lager när bakgrunden ritas
 let aqW = 0, aqH = 0, dpr = 1;
 const swimmers = []; // levande fiskar
 const bits = []; // fiskmat
@@ -101,6 +102,23 @@ function resizeAq(){
   aqW = r.width; aqH = r.height;
   aq.width = Math.round(aqW*dpr); aq.height = Math.round(aqH*dpr);
   ctx.setTransform(dpr,0,0,dpr,0,0);
+  aqLayerN = 0;
+}
+// v3.5: vatten, strålar och sand ritas i två egna lager som bara förnyas var tredje bild. De rör sig så sakta att det inte syns.
+const aqLayers = {};
+let aqLayerN = 0;
+function aqLayer(name, scale, fresh, draw){
+  let cv = aqLayers[name];
+  if(!cv){ cv = aqLayers[name] = document.createElement('canvas'); }
+  const w = Math.round(aqW*scale), h = Math.round(aqH*scale);
+  if(cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; fresh = true; }
+  if(fresh){
+    const c = cv.getContext('2d');
+    c.setTransform(scale,0,0,scale,0,0); c.clearRect(0,0,aqW,aqH);
+    ctx = c;
+    try{ draw(); } finally { ctx = aqCtx; }
+  }
+  ctx.drawImage(cv, 0, 0, aqW, aqH);
 }
 function sandTop(){ return aqH - Math.max(70, aqH*0.13); }
 
@@ -322,19 +340,20 @@ function decoAt(x, y){
 
 function aqFrame(ts){
   if(!aqRunning) return;
+  aqRaf = requestAnimationFrame(aqFrame);
+  if(ts - lastT < 1000 / 30 - 4) return; // 30 bilder/s oavsett skärmens frekvens
   try{ aqDraw(ts); }catch(err){ logError(err); }
-  if(aqRunning) requestAnimationFrame(aqFrame);
 }
 function aqDraw(ts){
   if(!aqW || !aqH) { resizeAq(); if(!aqW || !aqH) return; }
-  const dt = Math.min(0.05, (ts - lastT)/1000 || 0.016); lastT = ts; aqTime += dt;
+  const dt = Math.min(0.1, Math.max(0, (ts - lastT)/1000) || 0.016); lastT = ts; aqTime += dt;
   const t = aqTime;
+  const fresh = aqLayerN++ % 3 === 0;
   const st = sandTop();
-  ctx.clearRect(0,0,aqW,aqH);
-
+  const TH = curTheme();
+  aqLayer('back', Math.min(dpr, 1.5), fresh, () => {
   // 1. Djupare vattenskikt
   const g = ctx.createLinearGradient(0,0,0,aqH);
-  const TH = curTheme();
   [0, 0.14, 0.45, 0.78, 1].forEach((o, i) => g.addColorStop(o, TH.water[i]));
   ctx.fillStyle = g; ctx.fillRect(0,0,aqW,aqH);
 
@@ -409,6 +428,8 @@ function aqDraw(ts){
   for(let x=0;x<=aqW+20;x+=20) ctx.lineTo(x, st - 2 + Math.sin(x*0.016 + 2.2)*6);
   ctx.lineTo(aqW, aqH); ctx.lineTo(0, aqH); ctx.closePath(); ctx.fill();
 
+  });
+
   // 6. Dekorationer (planterade på sandbotten)
   const dl = decoLayout();
   dl.forEach(d => {
@@ -421,6 +442,7 @@ function aqDraw(ts){
   });
 
   // 7. Främre sandbotten med kaustik, småsten och snäckor
+  aqLayer('front', dpr, fresh, () => {
   const sandG = ctx.createLinearGradient(0, st, 0, aqH);
   sandG.addColorStop(0,TH.sand[0]);
   sandG.addColorStop(0.45,TH.sand[1]);
@@ -457,6 +479,8 @@ function aqDraw(ts){
     ctx.fillStyle = 'rgba(255,255,255,0.22)';
     ctx.beginPath(); ctx.ellipse(px - 1.5, py - 1, 2.5, 1.2, 0, 0, Math.PI*2); ctx.fill();
   }
+
+  });
 
   // 8. Fiskar – lugn, mjuk styrfysik utan ryckiga vändningar
   const top = Math.max(54, aqH*0.14), bot = Math.max(top + 36, st - 28);
@@ -581,8 +605,9 @@ function aqDraw(ts){
   if(bubbles.length > 260) bubbles.splice(0, bubbles.length - 260);
   if(bits.length > 120) bits.splice(0, bits.length - 120);
 }
-function startAq(){ if(aqRunning) return; resizeAq(); syncSwimmers(); aqRunning = true; lastT = performance.now(); requestAnimationFrame(aqFrame); }
-function stopAq(){ aqRunning = false; }
+function startAq(){ if(aqRunning) return; resizeAq(); syncSwimmers(); aqRunning = true; lastT = performance.now(); aqRaf = requestAnimationFrame(aqFrame); }
+let aqRaf = 0;
+function stopAq(){ aqRunning = false; cancelAnimationFrame(aqRaf); } // avbryt väntande bild, annars kan två loopar gå samtidigt
 aq.addEventListener('pointerdown', e => {
   const r = aq.getBoundingClientRect();
   const x = e.clientX - r.left, y = e.clientY - r.top;

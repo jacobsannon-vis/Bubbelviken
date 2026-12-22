@@ -6,9 +6,11 @@ service cloud.firestore {
       function own() { return request.auth != null && request.auth.uid == uid; }
       function count(v, lo, hi) { return v is int && v >= lo && v <= hi; }
       function valid(d) {
-        return d.keys().hasOnly(['name', 'level', 'stars', 'sudoku', 'at'])
+        return d.keys().hasOnly(['name', 'level', 'stars', 'sudoku', 'aq', 'fish', 'deco', 'at'])
           && d.name is string && d.name.size() >= 1 && d.name.size() <= 32
           && count(d.level, 1, 1000) && count(d.stars, 0, 3000) && count(d.sudoku, 0, 100000)
+          // Akvariefälten är frivilliga, så att äldre versioner av spelet fortfarande kan ladda upp.
+          && count(d.get('aq', 0), 0, 5000) && count(d.get('fish', 0), 0, 100) && count(d.get('deco', 0), 0, 100)
           && d.at == request.time;
       }
       allow list: if request.query.limit <= 50;

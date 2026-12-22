@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="./css/bubbelviken.css">
 </head>
 <body>
-<div id="app">
+<div id="app" class="land-home">
   <div id="bgFx" aria-hidden="true"><span class="ray"></span><span class="ray"></span><span class="ray"></span><span class="b" style="left:6%;width:10px;height:10px;animation-duration:14s;animation-delay:-2s"></span><span class="b" style="left:15%;width:6px;height:6px;animation-duration:11s;animation-delay:-7s"></span><span class="b" style="left:24%;width:14px;height:14px;animation-duration:17s;animation-delay:-11s"></span><span class="b" style="left:37%;width:8px;height:8px;animation-duration:13s;animation-delay:-4s"></span><span class="b" style="left:48%;width:5px;height:5px;animation-duration:10s;animation-delay:-9s"></span><span class="b" style="left:58%;width:12px;height:12px;animation-duration:16s;animation-delay:-1s"></span><span class="b" style="left:66%;width:7px;height:7px;animation-duration:12s;animation-delay:-6s"></span><span class="b" style="left:77%;width:16px;height:16px;animation-duration:19s;animation-delay:-13s"></span><span class="b" style="left:86%;width:9px;height:9px;animation-duration:14s;animation-delay:-3s"></span><span class="b" style="left:93%;width:6px;height:6px;animation-duration:11s;animation-delay:-8s"></span></div>
 
   <!-- START -->
@@ -109,7 +109,8 @@
         <div class="lb-status" id="lbStatus" role="status"></div>
         <div class="lb-note">Det är frivilligt. Alla som har spelet kan se namn, resultat och datum.</div>
       </div>
-      <div class="shop-scroll lb-scroll"><div class="lb-list" id="lbList"></div><div class="lb-note" id="lbAge"></div></div>
+      <div class="lb-side"><div class="lb-tabs" role="tablist"><button type="button" class="lb-tab on" role="tab" data-lbtab="level">🏁 Banor</button><button type="button" class="lb-tab" role="tab" data-lbtab="aq">🐠 Akvarier</button></div>
+      <div class="shop-scroll lb-scroll"><div class="lb-list" id="lbList"></div><div class="lb-note" id="lbAge"></div></div></div>
     </div>
   </section>
 

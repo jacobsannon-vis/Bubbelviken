@@ -9,7 +9,7 @@ let gbW = 0, gbH = 0, gbDpr = 1, gbRun = false, gbLast = 0, gbT = 0, gbCheer = 0
 const gbFish = [], gbBubs = [];
 function gbResize(){
   const r = gbCv.getBoundingClientRect();
-  gbDpr = Math.min(window.devicePixelRatio || 1, 2);
+  gbDpr = Math.min(window.devicePixelRatio || 1, 1.5);
   gbW = r.width; gbH = r.height;
   gbCv.width = Math.round(gbW * gbDpr); gbCv.height = Math.round(gbH * gbDpr);
   gbc.setTransform(gbDpr, 0, 0, gbDpr, 0, 0);
@@ -27,9 +27,10 @@ function gbPickFish(){
 function gameBgStart(){
   if(gbRun) return;
   gbResize(); gbPickFish();
-  gbRun = true; gbLast = performance.now(); requestAnimationFrame(gbFrame);
+  gbRun = true; gbLast = performance.now(); gbRaf = requestAnimationFrame(gbFrame);
 }
-function gameBgStop(){ gbRun = false; }
+let gbRaf = 0;
+function gameBgStop(){ gbRun = false; cancelAnimationFrame(gbRaf); }
 // Fiskarna jublar: snabbare sim, ett skutt och bubblor
 function gameBgCheer(strength){
   gbCheer = Math.max(gbCheer, 1.2 + (strength || 1) * 0.4);
@@ -37,11 +38,12 @@ function gameBgCheer(strength){
   for(let i=0;i<(fxCalm ? 3 : 18);i++) gbBubs.push({x: Math.random()*gbW, y: gbH + 10, r: 2 + Math.random()*6, v: 60 + Math.random()*90, w: Math.random()*6});
   try{ sfx.cheer(); }catch(e){}
 }
-let gbSkip = false;
+const GB_STEP = 1000 / 20; // 20 bilder/s räcker när det är lugnt, oavsett skärmens frekvens
 function gbFrame(ts){
   if(!gbRun) return;
-  requestAnimationFrame(gbFrame);
-  gbSkip = !gbSkip; if(gbSkip && !gbCheer) return; // halv bildfrekvens när det är lugnt, sparar batteri
+  gbRaf = requestAnimationFrame(gbFrame);
+  if(idleOn && !gbCheer) return;
+  if(ts - gbLast < (gbCheer ? 1000 / 60 : GB_STEP) - 4) return;
   const dt = Math.min(0.06, (ts - gbLast) / 1000 || 0.016); gbLast = ts; gbT += dt;
   if(gbCv.width !== Math.round(gbW*gbDpr) || !gbW) gbResize();
   gbc.clearRect(0, 0, gbW, gbH);

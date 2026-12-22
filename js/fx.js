@@ -178,16 +178,21 @@ function flyCoins(fromEl, n){
   }catch(e){}
 }
 
-/* ---------------- Glitter: något glittrar hela tiden på brädet ---------------- */
+/* ---------------- Liv på brädet ----------------
+   Några pjäser i taget rör sig och glittrar en kort stund, och däremellan står brädet helt stilla.
+   Att animera alla 64 pjäser hela tiden gjorde telefonerna varma. */
 setInterval(() => {
   try{
-    if(fxCalm || !G || G.over || !$('#game').classList.contains('active') || document.hidden) return;
+    if(fxCalm || idleOn || !G || G.over || G.busy || !$('#game').classList.contains('active') || document.hidden) return;
     if($('#modalBg').classList.contains('show')) return;
-    for(let k=0;k<2;k++){
+    for(let k=0;k<5;k++){
       const r = Math.floor(Math.random()*ROWS), c = Math.floor(Math.random()*COLS), p = G.board[r] && G.board[r][c];
       if(!p || p.t < 0) continue;
+      const el = els.get(p.id);
+      if(el && !el.classList.contains('live')){ el.classList.add('live'); setTimeout(() => el.classList.remove('live'), 1150); }
+      if(k > 1) continue;
       const [x, y] = fxCellXY(r, c);
       fxAdd({k:'star', x: x + (Math.random()-.5)*cell*0.6, y: y + (Math.random()-.5)*cell*0.6, r: 4 + Math.random()*4, col: '#ffffff', life: 0.7, rot: Math.random()*3});
     }
   }catch(e){}
-}, 900);
+}, 3000);

@@ -2,6 +2,7 @@
 'use strict';
 
 /* ---------------- Ljud (skapas i koden) ---------------- */
+let soundUntil = 0;
 let actx = null, sfxBus = null, musicBus = null;
 function audio(){
   try{
@@ -31,6 +32,7 @@ function buildBuses(a){
 }
 function tone(freq, dur, type='sine', vol=0.15, delay=0, slide=0, bus){
   if(!save.sound && bus !== 'music') return; const a = audio(); if(!a) return;
+  soundUntil = Math.max(soundUntil, Date.now() + (delay + dur) * 1000 + 2500);
   try{
   const t = a.currentTime + delay; const o = a.createOscillator(); const g = a.createGain();
   o.type = type; o.frequency.setValueAtTime(freq, t); if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq+slide), t+dur);
@@ -111,3 +113,7 @@ function pad(f, dur, delay){
 // Musiken får bara starta efter en användarberöring (krav i Safari)
 document.addEventListener('pointerdown', () => { if(musicOn()) startMusic(); }, {passive:true});
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') stopMusic(); });
+// Stäng av ljudmotorn när inget spelas (annars räknar den på i tysthet) och när appen ligger i bakgrunden. audio() väcker den igen.
+function audioSleep(){ try{ if(actx && actx.state === 'running'){ const p = actx.suspend(); if(p && p.catch) p.catch(()=>{}); } }catch(e){} }
+setInterval(() => { if(!musicTimer && Date.now() > soundUntil && Date.now() - lastTouch > 3000) audioSleep(); }, 3000);
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') audioSleep(); });
