@@ -6,13 +6,14 @@ let current = 'home';
 function show(name){
   current = name;
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === name));
-  try{ ['home','levels','game','akvarium','shop','sudoku'].forEach(n => $('#app').classList.toggle('land-' + n, n === name)); }catch(e){}
+  try{ ['home','levels','game','akvarium','shop','sudoku','topplista'].forEach(n => $('#app').classList.toggle('land-' + n, n === name)); }catch(e){}
   if(name !== 'akvarium' && typeof aqEdit !== 'undefined' && aqEdit) setAqEdit(false);
   if(name === 'akvarium'){ startAq(); showAqTip(); renderClam(); } else stopAq();
   if(name === 'game') gameBgStart(); else gameBgStop();
   if(name === 'home') setTimeout(() => { if(current === 'home') checkDailyGift(); }, 500);
   if(name === 'home') renderHome();
   if(name === 'levels') renderLevels();
+  if(name === 'topplista') lbOpen();
   if(name === 'shop'){ renderShop(); const sc = $('#shopScroll'); if(sc) sc.scrollTop = 0; }
   updateCoins();
 }
@@ -225,4 +226,4 @@ function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add
 // Hindra zoomgester och dubbeltryck-zoom på iPhone
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
-document.addEventListener('touchmove', e => { if(!e.target.closest('.shop-scroll,.shop-list,.lvl-grid,.lvl-map,.modal')) e.preventDefault(); }, {passive:false});
+document.addEventListener('touchmove', e => { if(!e.target.closest('.shop-scroll,.shop-list,.lvl-grid,.lvl-map,.lb-me,.modal')) e.preventDefault(); }, {passive:false});

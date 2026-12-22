@@ -7,9 +7,10 @@ Ett eget match-3-spel med akvarium. Webbapp (PWA) som läggs till på hemskärme
 - `index.html` – skärmarna (HTML) och laddar stil och kod.
 - `css/bubbelviken.css` – all stil, inklusive liggande läge.
 - `js/` – spelets kod, laddas i ordning som vanliga skript och delar samma globala scope:
-  `util` → `audio` → `save` → `pieces` → `levels` → `engine` → `board` → `moves` → `aquarium` → `sudoku` → `shop` → `ui` → `main` → `pwa` → `debug`.
+  `util` → `audio` → `save` → `pieces` → `levels` → `engine` → `board` → `moves` → `aquarium` → `sudoku` → `shop` → `ui` → `rewards` → `leaderboard` → `main` → `pwa` → `debug`.
   En fil får bara *köra* kod (inte bara definiera funktioner) som använder saker från filer före den.
 - `sw.js` – offline-cache.
+- `firestore.rules` – säkerhetsregler för topplistan. Ändras de måste de även klistras in i Firebase-konsolen.
 
 ## Ny version
 

@@ -497,3 +497,30 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .game-url b{color:var(--ink);font-size:14px}
 .game-url .btn{width:auto;min-height:34px;font-size:14px;padding:4px 14px;margin-top:2px}
 @media (orientation: landscape) and (max-height: 560px){ .modal .game-url{grid-column:1/-1;margin-top:4px;flex-direction:row;flex-wrap:nowrap;justify-content:center;gap:8px;font-size:12px} .modal .game-url .btn{width:auto;flex:none;min-height:30px;margin:0} .modal .game-url br{display:none} }
+
+/* v3.4: topplista */
+.lb-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.lb-me{flex:none;display:flex;flex-direction:column;gap:7px;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.95);color:var(--ink);box-shadow:0 3px 0 rgba(0,40,80,.3)}
+.lb-me .btn{color:#fff}
+.lb-me label{font-weight:900;font-size:15px}
+.lb-me input{width:100%;min-height:44px;font:inherit;font-size:17px;font-weight:700;padding:0 12px;border-radius:12px;border:2px solid #9cc6e0;background:#fff;color:var(--ink);-webkit-user-select:text;user-select:text}
+.lb-mine{font-weight:800;font-size:15px}
+.lb-status{font-weight:800;font-size:14px;color:#0c4d7a}
+.lb-status:empty{display:none}
+.lb-note{font-size:12.5px;line-height:1.3;opacity:.8}
+.lb-scroll .lb-note{text-align:center}
+.lb-list{display:flex;flex-direction:column;gap:7px}
+.lb-row{display:grid;grid-template-columns:38px minmax(0,1fr) auto;grid-template-areas:"pos nm lvl" "pos ds dt";column-gap:8px;align-items:center;padding:8px 12px 8px 8px;border-radius:16px;background:rgba(255,255,255,.94);color:var(--ink);box-shadow:0 3px 0 rgba(0,40,80,.3)}
+.lb-row.me{background:#fff3b0;box-shadow:0 3px 0 #c98a0b}
+.lb-pos{grid-area:pos;text-align:center;font-weight:900;font-size:18px}
+.lb-nm{grid-area:nm;font-weight:900;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-lvl{grid-area:lvl;font-weight:900;font-size:16px;text-align:right}
+.lb-ds{grid-area:ds;font-size:13px;opacity:.8}
+.lb-dt{grid-area:dt;font-size:13px;opacity:.8;text-align:right}
+.lb-empty{text-align:center;font-weight:700;margin:24px 10px}
+#app.land-topplista #installPill.show{display:none}
+@media (orientation: landscape) and (max-height: 560px) {
+  .lb-body{display:grid;grid-template-columns:minmax(230px,36%) minmax(0,1fr);gap:14px;margin-top:4px}
+  .lb-me{align-self:start;max-height:100%;overflow-y:auto;gap:5px;padding:9px 12px}
+  .lb-me input{min-height:40px}
+}
