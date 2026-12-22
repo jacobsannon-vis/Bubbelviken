@@ -57,6 +57,15 @@ function fxSpecialCell(r, c){
   fxAdd({k:'ring', x, y, r: cell*0.3, r2: cell*1.6, col: '#fff3a0', life: 0.5, w: 5});
   if(!fxCalm) for(let i=0;i<8;i++){ const a = i*Math.PI/4; fxAdd({k:'star', x: x + Math.cos(a)*cell*0.55, y: y + Math.sin(a)*cell*0.55, r: 6, col: '#fff7c2', life: 0.6, rot: a, vx: Math.cos(a)*60, vy: Math.sin(a)*60}); }
 }
+// Sprängbomben: blixt, två tryckvågor och gnistor. rad = sprängradie i rutor.
+function fxBlast(r, c, rad){
+  const [x, y] = fxCellXY(r, c), R = cell * (rad + 0.7);
+  fxAdd({k:'dot', x, y, vx: 0, vy: 0, r: R * 0.75, col: 'rgba(255,240,170,.75)', life: 0.22});
+  fxAdd({k:'ring', x, y, r: cell*0.3, r2: R, col: '#ff8a1f', life: 0.45, w: 12});
+  fxAdd({k:'ring', x, y, r: cell*0.1, r2: R*1.2, col: '#fff3a0', life: 0.6, w: 6});
+  const n = fxCalm ? 6 : 34;
+  for(let i=0;i<n;i++){ const a = Math.random()*Math.PI*2, sp = 140 + Math.random()*300; fxAdd({k: i%3 ? 'dot' : 'star', x, y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp - 40, r: 3 + Math.random()*4, col: ['#ffd45e','#ff7b3a','#ffffff'][i%3], life: 0.5 + Math.random()*0.4, g: 300, rot: a}); }
+}
 // Uppstigande bubblor från en punkt
 function fxBubbles(x, y, n){
   for(let i=0;i<(fxCalm ? 2 : n);i++) fxAdd({k:'bub', x: x + (Math.random()-.5)*30, y, vx: (Math.random()-.5)*20, vy: -60 - Math.random()*90, r: 3 + Math.random()*6, col: 'rgba(230,250,255,.85)', life: 1 + Math.random()*0.8, g: -20, ph: Math.random()*6});

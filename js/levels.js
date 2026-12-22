@@ -33,6 +33,7 @@ const LEVELS = [
    Varje bana ser alltid likadan ut (samma frö), och svårigheten stiger sakta.
    grid: 8 rader med tecken per ruta: '.' vanlig, '1'/'2' stenblock med 1–2 lager, 'n' fisknät. */
 const STONE = -2;
+const MINE = -3; // sprängbomben (v3.6): bildas av L-, T- och korsformer, sprängs med ett tryck
 const CHAPTER = 20;
 const LEVEL_COUNT = 1000; // i praktiken utan tak
 const levelCache = new Map();

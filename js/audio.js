@@ -53,6 +53,7 @@ const sfx = {
   win(){ [0,2,4,5,7,9].forEach((d,i)=>{ tone(PENTA[d],.32,'triangle',.11,i*.11); tone(PENTA[d]*0.5,.4,'sine',.06,i*.11); }); tone(PENTA[9]*1.5,.6,'sine',.05,.75); },
   lose(){ [392,349.2,329.6,261.6].forEach((f,i)=>tone(f,.32,'sine',.1,i*.17)); },
   buy(){ tone(880,.1,'sine',.12); tone(1320,.16,'sine',.1,.08); tone(1760,.2,'triangle',.05,.16); },
+  boom(){ tone(150,.5,'sawtooth',.1,0,-105); tone(75,.6,'sine',.24,0,-32); tone(900,.18,'triangle',.05,0,-700); },
   stone(){ tone(140,.14,'triangle',.14,0,-50); tone(95,.12,'square',.035,.02,-20); },
   net(){ tone(300,.08,'triangle',.08,0,-120); tone(450,.1,'triangle',.06,.05,-150); },
   combo(){ [0,2,4,7,9].forEach((d,i)=>tone(PENTA[d],.18,'square',.035,i*.045)); tone(110,.5,'sine',.15,0,-50); },

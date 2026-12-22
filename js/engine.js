@@ -23,6 +23,7 @@ function makeBoard(types){
 }
 
 function isBomb(p){ return p && p.t === BOMB; }
+function isMine(p){ return !!p && p.t === MINE; }
 function isStone(p){ return !!p && p.t === STONE; }
 // Fasta rutor: stenblock och pjäser i fisknät. De kan inte flyttas och faller inte.
 function isFixed(p){ return !!p && (p.t === STONE || !!p.net); }
@@ -71,7 +72,7 @@ function swapValid(b, r1,c1,r2,c2){
   const a=b[r1][c1], d=b[r2][c2];
   if(!a || !d) return false;
   if(isFixed(a) || isFixed(d)) return false;
-  if(isBomb(a) || isBomb(d)) return true;
+  if(isBomb(a) || isBomb(d) || isMine(a) || isMine(d)) return true;
   if(a.sp && d.sp) return true;
   swapCells(b,r1,c1,r2,c2);
   const runs = findRuns(b);

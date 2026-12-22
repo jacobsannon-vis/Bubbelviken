@@ -33,6 +33,18 @@ function bombSVG(){
   for(let i=0;i<8;i++){ const a=i*Math.PI/4; rays += '<circle cx="'+(50+30*Math.cos(a)).toFixed(1)+'" cy="'+(51+30*Math.sin(a)).toFixed(1)+'" r="7" fill="'+['#7fdcff','#ff9fc4','#ffb347','#e2c6ff','#7fe096','#ff7b86','#fff27a','#9fd0ff'][i]+'"/>'; }
   return '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="gBomb" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#5a6a8a"/><stop offset="1" stop-color="#10182a"/></radialGradient></defs><circle cx="50" cy="51" r="40" fill="url(#gBomb)" stroke="#fff" stroke-width="3"/>'+rays+'<circle cx="50" cy="51" r="12" fill="#fff"/><ellipse cx="36" cy="34" rx="8" ry="5" fill="#fff" opacity=".45" transform="rotate(-40 36 34)"/></svg>';
 }
+// Sprängbomben (v3.6): röd bomb med taggar, stubin och gnista
+function mineSVG(){
+  let spikes = '';
+  for(let i=0;i<8;i++) spikes += '<path d="M43 24 L50 9 L57 24 Z" transform="rotate(' + (i*45 + 22.5) + ' 50 55)"/>';
+  return '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="gMine" cx="36%" cy="30%" r="75%"><stop offset="0" stop-color="#ff9a7a"/><stop offset=".45" stop-color="#ee3b32"/><stop offset="1" stop-color="#8f1220"/></radialGradient></defs>' +
+    '<g fill="#ffd45e" stroke="#7a3d00" stroke-width="3" stroke-linejoin="round">' + spikes + '</g>' +
+    '<path d="M54 26 Q58 10 74 13" stroke="#5a3a1c" stroke-width="6" fill="none" stroke-linecap="round"/>' +
+    '<circle cx="50" cy="55" r="33" fill="url(#gMine)" stroke="#fff" stroke-width="3.5"/>' +
+    '<path d="M54 34 L38 58 L49 58 L45 77 L63 51 L52 51 Z" fill="#fff27a" stroke="#7a3d00" stroke-width="3" stroke-linejoin="round"/>' +
+    '<ellipse cx="35" cy="41" rx="8" ry="5" fill="#fff" opacity=".6" transform="rotate(-40 35 41)"/>' +
+    '<g class="sp-pulse"><path d="M77 1 L80 9 L88 7 L83 14 L89 20 L81 19 L78 27 L74 19 L66 19 L72 13 L68 6 L75 8 Z" fill="#fff27a" stroke="#ff8a1f" stroke-width="2.5" stroke-linejoin="round"/></g></svg>';
+}
 // Stenblock (v3.0): grå sten, sprickor när den har ett lager kvar av två
 function stoneSVG(hp){
   const cracked = hp < 2;
@@ -52,6 +64,7 @@ function netOverlay(){
 }
 function tileSVG(p){
   if(p.t === STONE) return stoneSVG(p.hp || 1);
+  if(p.t === MINE) return mineSVG();
   let svg = p.t === BOMB ? bombSVG() : pieceSVG(p.t, p.sp);
   if(p.net) svg = svg.replace(/<\/svg>$/, netOverlay() + '</svg>');
   return svg;

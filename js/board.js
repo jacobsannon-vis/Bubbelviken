@@ -203,7 +203,7 @@ function resumeGame(a){
   const board = a.board.map(row => row.map(x => {
     if(!Array.isArray(x)) return newPiece(randType(types));
     if(x[0] === STONE) return {id: uid++, t: STONE, sp: null, hp: clamp(+x[2]||1, 1, 2)};
-    const t = (x[0] === BOMB || (x[0] >= 0 && x[0] < NP)) ? x[0] : randType(types);
+    const t = (x[0] === BOMB || x[0] === MINE || (x[0] >= 0 && x[0] < NP)) ? x[0] : randType(types);
     const sp = (x[1] === 'h' || x[1] === 'v' || x[1] === 'x' || x[1] === 'a') ? x[1] : null;
     const p = {id: uid++, t, sp};
     if(x[2] === 1 && t >= 0) p.net = true;

@@ -4,7 +4,7 @@
 /* ---------------- Matchlogik ---------------- */
 function popPiece(p){
   const el = els.get(p.id);
-  if(el && el.dataset.r != null){ try{ fxBurstCell(+el.dataset.r, +el.dataset.c, p.t, !!p.sp || p.t === BOMB || p.t === STONE); }catch(e){} }
+  if(el && el.dataset.r != null){ try{ fxBurstCell(+el.dataset.r, +el.dataset.c, p.t, !!p.sp || p.t < 0); }catch(e){} }
   if(el){ el.classList.remove('sel','hint'); el.classList.add('pop'); setTimeout(() => el.remove(), 260); els.delete(p.id); }
 }
 
@@ -17,11 +17,18 @@ function clearAt(r, c, cleared, queue, bySpecial){
   // Stenblock och fisknät tar en träff i stället för att försvinna direkt
   if(p.t === STONE || p.net){ G.hits.add(k); return; }
   cleared.set(k, {r,c,p});
-  if(p.sp || isBomb(p)) queue.push({r,c,p});
+  if(p.sp || isBomb(p) || isMine(p)) queue.push({r,c,p});
 }
 
+const MINE_R = 2; // sprängradie: 5 × 5 rutor. Två bomber ihop: 7 × 7.
 function activateSpecial(s, cleared, queue, bombColor){
   const {r,c,p} = s;
+  if(isMine(p)){
+    const R = s.rad || MINE_R;
+    sfx.boom(); fxShake(2); try{ fxBlast(r, c, R); }catch(e){}
+    for(let rr=r-R;rr<=r+R;rr++) for(let cc=c-R;cc<=c+R;cc++) if(inB(rr,cc)) clearAt(rr,cc,cleared,queue,true);
+    return;
+  }
   sfx.special();
   if(isBomb(p) || p.sp === 'x' || p.sp === 'a') fxShake(1);
   if(p.sp === 'h') comboFlash(new Set([r]), new Set());
@@ -81,12 +88,16 @@ async function resolveMatches(runs, pref){
     const straight5 = gr.find(run => run.cells.length >= 5);
     const cross = gr.length >= 2;
     const four = gr.find(run => run.cells.length === 4);
-    if(straight5) make = {bomb:true};
-    else if(cross) make = {sp:'x'};
+    // Korsande serier (L, T, kors) ger sprängbomben, även när ena serien är fem lång
+    if(cross) make = {mine:true};
+    else if(straight5) make = {bomb:true};
     else if(four) make = {sp: four.dir === 'h' ? 'v' : 'h'};
     let spot = null;
     if(make){
-      if(pref && cells.has(key(pref[0],pref[1])) && !isFixed(b[pref[0]][pref[1]])) spot = pref;
+      // bomben hamnar där serierna korsar varandra
+      const mid = make.mine && [...cells].map(k => [Math.floor(k/COLS), k%COLS]).find(([r,c]) => cellRun.get(key(r,c)).length > 1 && !isFixed(b[r][c]));
+      if(mid) spot = mid;
+      else if(pref && cells.has(key(pref[0],pref[1])) && !isFixed(b[pref[0]][pref[1]])) spot = pref;
       else {
         const run = straight5 || four || gr[0];
         const free = run.cells.filter(([r,c]) => !isFixed(b[r][c]));
@@ -127,7 +138,8 @@ async function applyClears(cleared, queue, created, bombColorFirst){
   (created||[]).forEach(m => {
     const old = b[m.r][m.c];
     if(old){ popPiece(old); if(old.t>=0) collectBit(old.t); }
-    const np = m.bomb ? {id:uid++, t:BOMB, sp:null} : {id:uid++, t:m.t, sp:m.sp};
+    if(m.mine) G.newMine = true;
+    const np = m.mine ? {id:uid++, t:MINE, sp:null} : m.bomb ? {id:uid++, t:BOMB, sp:null} : {id:uid++, t:m.t, sp:m.sp};
     b[m.r][m.c] = np;
     const el = makePieceEl(np); pos(el, m.r, m.c);
     el.classList.add('born'); setTimeout(() => el.classList.remove('born'), 500);
@@ -250,7 +262,7 @@ async function trySwap(r1,c1,r2,c2){
   if(isBomb(A) || isBomb(B)){
     handled = true;
     const cleared = new Map(), queue = [];
-    if(isBomb(A) && isBomb(B)){
+    if((isBomb(A) || isMine(A)) && (isBomb(B) || isMine(B))){
       for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) clearAt(r,c,cleared,queue,true);
       banner('Bubbelstorm!', 900); fxShake(2); gameBgCheer(3);
     } else {
@@ -271,6 +283,29 @@ async function trySwap(r1,c1,r2,c2){
     }
     // ta bort bomben ur kön så den inte aktiveras två gånger
     for(let i=queue.length-1;i>=0;i--) if(isBomb(queue[i].p)) queue.splice(i,1);
+    G.moves--;
+    await applyClears(cleared, queue, [], null);
+    await settle(null);
+  } else if(isMine(A) || isMine(B)){
+    // Sprängbomben smäller där den hamnar. Tillsammans med en annan specialpjäs blir smällen större.
+    handled = true;
+    const cleared = new Map(), queue = [];
+    const mine = isMine(A) ? A : B, other = isMine(A) ? B : A;
+    const mr = isMine(A) ? r2 : r1, mc = isMine(A) ? c2 : c1;
+    const both = isMine(A) && isMine(B);
+    clearAt(mr, mc, cleared, queue, true);
+    if(both || other.sp){
+      clearAt(mr === r1 ? r2 : r1, mc === c1 ? c2 : c1, cleared, queue, true);
+      for(let i=queue.length-1;i>=0;i--) if(queue[i].p === A || queue[i].p === B) queue.splice(i,1);
+    }
+    if(both){ queue.push({r: mr, c: mc, p: mine, rad: MINE_R + 1}); banner('Megasmäll!', 900); }
+    else if(other.sp){
+      const rows = new Set([mr-1, mr, mr+1]), cols = new Set([mc-1, mc, mc+1]);
+      rows.forEach(r => { if(r>=0 && r<ROWS) for(let c=0;c<COLS;c++) clearAt(r,c,cleared,queue,true); });
+      cols.forEach(c => { if(c>=0 && c<COLS) for(let r=0;r<ROWS;r++) clearAt(r,c,cleared,queue,true); });
+      queue.push({r: mr, c: mc, p: mine}); banner('Trippelkors!', 900); comboFlash(rows, cols);
+    }
+    gameBgCheer(both || other.sp ? 2 : 1);
     G.moves--;
     await applyClears(cleared, queue, [], null);
     await settle(null);
@@ -333,7 +368,37 @@ async function trySwap(r1,c1,r2,c2){
     game.busy = false;
     game.lastAction = Date.now();
   }
-  if(G === game){ checkEnd(); if(!G.over) saveActiveGame(); }
+  if(G === game){ checkEnd(); if(!G.over){ saveActiveGame(); mineTip(); } }
+}
+// Tryck på sprängbomben: den smäller på plats och kostar ett drag.
+async function detonate(r, c){
+  if(!G || G.busy || G.over || !isMine(G.board[r][c])) return;
+  const game = G;
+  game.busy = true; game.lastAction = Date.now(); clearSel(); clearHint();
+  try{
+    G.moves--; gameBgCheer(1);
+    const cleared = new Map(), queue = [];
+    clearAt(r, c, cleared, queue, true);
+    await applyClears(cleared, queue, [], null);
+    await settle(null);
+    if(G !== game) return;
+    repairBoard();
+    await ensureMoves();
+    renderHUD();
+  } catch(err){
+    logError(err);
+    try{ if(G === game){ repairBoard(); renderAll(); renderHUD(); } }catch(e){}
+  } finally { game.busy = false; game.lastAction = Date.now(); }
+  if(G === game){ checkEnd(); if(!G.over){ saveActiveGame(); mineTip(); } }
+}
+// Kort förklaring första gången spelaren får en sprängbomb.
+function mineTip(){
+  if(!G.newMine) return;
+  G.newMine = false;
+  if(!save.seenTips) save.seenTips = {};
+  if(save.seenTips.mine) return;
+  save.seenTips.mine = 1; persist();
+  modal('<h2>Du fick en bomb!</h2><div class="tip-pic">' + mineSVG() + '</div><p>Matcha i form av ett <b>L, T eller kors</b> så bildas en bomb.</p><p><b>Tryck på den</b> när du vill, så spränger den allt i en stor ruta runt sig. Det kostar ett drag.</p><div class="row"><button class="btn" data-m="close">Uppfattat!</button></div>');
 }
 
 // Fyll eventuella tomma rutor (skydd om en animation avbröts mitt i)
@@ -378,7 +443,7 @@ async function finale(){
       for(let round=0; round<6; round++){
         if(G !== game) return;
         const cleared = new Map(), queue = [];
-        for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ const p = G.board[r][c]; if(p && (p.sp || isBomb(p)) && !p.net) clearAt(r,c,cleared,queue,true); }
+        for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ const p = G.board[r][c]; if(p && (p.sp || isBomb(p) || isMine(p)) && !p.net) clearAt(r,c,cleared,queue,true); }
         if(!cleared.size) break;
         game.lastAction = Date.now();
         await applyClears(cleared, queue, [], null);
@@ -482,6 +547,8 @@ function endTouch(e){
   if(!touch) return;
   const t = touch; touch = null;
   if(t.moved || !G || G.busy || G.over) return;
+  // tryck på sprängbomben: den smäller direkt
+  if(isMine(G.board[t.r][t.c])){ detonate(t.r, t.c); return; }
   // tryck: välj eller byt med vald granne
   if(G.sel){
     const [sr, sc] = G.sel;
