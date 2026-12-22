@@ -4,7 +4,7 @@
 /* ---------------- Topplista ---------------- */
 // Värdena är publika (de identifierar bara projektet). Skyddet ligger i firestore.rules, så lägg aldrig hemliga nycklar här.
 // Tomma värden = topplistan är avstängd och knappen döljs.
-const LB_CONFIG = { projectId: '', apiKey: '' };
+const LB_CONFIG = { projectId: 'bubbelviken', apiKey: 'AIzaSyDLVOK4C0iAwkoH35Ocy6TB0rXd4Lbk-0E' };
 const LB_MAX = 50;       // samma gräns som i firestore.rules
 const LB_NAME_MAX = 16;  // reglerna tillåter 32, eftersom en emoji kan räknas som två tecken
 // Egen nyckel, utanför spelkoden och framstegsfilen: den som får en spelkod ska inte ta över någons plats på listan.
