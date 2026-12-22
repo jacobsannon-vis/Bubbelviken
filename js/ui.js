@@ -165,19 +165,19 @@ function doImport(){
 }
 function doJump(){
   const el = $('#jumpSel'); if(!el) return;
-  const n = clamp(parseInt(el.value,10) || 1, 1, LEVEL_COUNT);
-  if(n > save.unlocked){ save.unlocked = n; }
+  // Bara upplåsta banor: att hoppa får aldrig låsa upp något.
+  const n = clamp(parseInt(el.value,10) || 1, 1, Math.min(save.unlocked, LEVEL_COUNT));
   persist(); closeModal();
   startLevel(n-1);
   toast('Startar bana ' + n);
 }
 function openSettings(){
-  const maxJump = Math.max(LEVELS.length, Math.min(save.unlocked, LEVEL_COUNT));
-  let opts = ''; for(let i=1;i<=maxJump;i++) opts += '<option value="' + i + '"' + (i === Math.min(save.unlocked, LEVEL_COUNT) ? ' selected' : '') + '>Bana ' + i + '</option>';
+  const maxJump = Math.min(save.unlocked, LEVEL_COUNT);
+  let opts = ''; for(let i=1;i<=maxJump;i++) opts += '<option value="' + i + '"' + (i === maxJump ? ' selected' : '') + '>Bana ' + i + '</option>';
   modal('<h2>Inställningar</h2><p>Bubbelviken sparar automatiskt, även mitt i en bana.</p><div class="row">' +
     '<button class="btn blue" data-m="sound">Ljud: ' + (save.sound ? 'på' : 'av') + '</button>' +
     (save.sound ? '<button class="btn blue" data-m="music">Musik: ' + (save.music !== false ? 'på' : 'av') + '</button>' : '') +
-    '<div style="display:flex;gap:8px;align-items:center"><select id="jumpSel" style="flex:1;min-height:44px;font-size:17px;border-radius:12px;border:2px solid #9cc6e0;padding:0 8px;color:#0b3550;background:#fff">' + opts + '</select><button class="btn small" data-m="jump">Hoppa dit</button></div>' +
+    (maxJump > 1 ? '<div style="display:flex;gap:8px;align-items:center"><select id="jumpSel" style="flex:1;min-height:44px;font-size:17px;border-radius:12px;border:2px solid #9cc6e0;padding:0 8px;color:#0b3550;background:#fff">' + opts + '</select><button class="btn small" data-m="jump">Hoppa dit</button></div>' : '') +
     '<button class="btn blue" data-m="export">Visa spelkod (spara framsteg)</button>' +
     '<textarea id="importBox" placeholder="Klistra in en spelkod här" style="width:100%;height:60px;font-size:13px;border-radius:12px;border:2px solid #9cc6e0;padding:8px;color:#0b3550"></textarea>' +
     '<button class="btn small blue" data-m="import">Ladda spelkod</button>' +
