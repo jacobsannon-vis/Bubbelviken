@@ -22,7 +22,7 @@
 
   <!-- START -->
   <section class="screen active" id="home">
-    <div class="topbar"><span class="iconbtn ph"></span><span class="coins"><span class="coin"></span><span data-coins>0</span></span><button class="iconbtn" data-settings aria-label="Inställningar">⚙️</button></div>
+    <div class="topbar"><button class="iconbtn ph" id="btnTop" data-go="topplista" aria-label="Topplista">🏆</button><span class="coins"><span class="coin"></span><span data-coins>0</span></span><button class="iconbtn" data-settings aria-label="Inställningar">⚙️</button></div>
     <div class="logo-wrap">
       <svg class="logo-fish" viewBox="0 0 150 110" aria-hidden="true">
         <path d="M40 55 L12 30 Q20 55 12 80 Z" fill="#ff9a2e"/>
@@ -96,6 +96,23 @@
     <div class="sdk-msg" id="sdkMsg"></div>
   </section>
 
+  <!-- TOPPLISTA -->
+  <section class="screen" id="topplista">
+    <div class="topbar"><button class="iconbtn" data-go="home" aria-label="Tillbaka">←</button><span class="lvl-head">Topplista</span><span class="iconbtn ph"></span></div>
+    <div class="lb-body">
+      <div class="lb-me">
+        <label for="lbName">Ditt namn</label>
+        <input id="lbName" type="text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Till exempel ett smeknamn">
+        <div class="lb-mine" id="lbMine"></div>
+        <button type="button" class="btn small" id="lbSend">Ladda upp mitt resultat</button>
+        <button type="button" class="btn small gray" id="lbRemove" style="display:none">Ta bort mig från listan</button>
+        <div class="lb-status" id="lbStatus" role="status"></div>
+        <div class="lb-note">Det är frivilligt. Alla som har spelet kan se namn, resultat och datum.</div>
+      </div>
+      <div class="shop-scroll lb-scroll"><div class="lb-list" id="lbList"></div><div class="lb-note" id="lbAge"></div></div>
+    </div>
+  </section>
+
   <div id="installPill" role="group" aria-label="Installera"><button type="button" id="installOpen">📲 Installera</button><button type="button" class="ip-x" id="installDismiss" aria-label="Dölj installera-knappen">✕</button></div>
 <div id="updateBar" role="alertdialog" aria-live="polite"><div>Ny version av Bubbelviken finns! Dina framsteg sparas.</div><div class="ub-btns"><button class="btn" type="button" id="updateNow">Uppdatera nu</button><button class="btn gray" type="button" id="updateLater">Senare</button></div></div>
 <input type="file" id="progressFile" accept=".json,application/json" style="display:none">
@@ -118,6 +135,7 @@
 <script src="./js/shop.js"></script>
 <script src="./js/ui.js"></script>
 <script src="./js/rewards.js"></script>
+<script src="./js/leaderboard.js"></script>
 <script src="./js/main.js"></script>
 <script src="./js/pwa.js"></script>
 <script src="./js/debug.js"></script>

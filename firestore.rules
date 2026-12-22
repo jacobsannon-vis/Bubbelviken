@@ -1,0 +1,19 @@
+rules_version = '2';
+// Regler för topplistan. Klistras in i Firebase-konsolen under Firestore > Rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /topplista/{uid} {
+      function own() { return request.auth != null && request.auth.uid == uid; }
+      function count(v, lo, hi) { return v is int && v >= lo && v <= hi; }
+      function valid(d) {
+        return d.keys().hasOnly(['name', 'level', 'stars', 'sudoku', 'at'])
+          && d.name is string && d.name.size() >= 1 && d.name.size() <= 32
+          && count(d.level, 1, 1000) && count(d.stars, 0, 3000) && count(d.sudoku, 0, 100000)
+          && d.at == request.time;
+      }
+      allow list: if request.query.limit <= 50;
+      allow create, update: if own() && valid(request.resource.data);
+      allow delete: if own();
+    }
+  }
+}
