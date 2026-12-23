@@ -8,7 +8,7 @@ const PRECACHE = [
   './css/bubbelviken.css',
   './js/util.js', './js/audio.js', './js/save.js', './js/pieces.js', './js/balans.js', './js/levels.js',
   './js/engine.js', './js/hinder.js', './js/board.js', './js/fx.js', './js/moves.js', './js/aquarium.js', './js/gamebg.js', './js/sudoku.js',
-  './js/shop.js', './js/ui.js', './js/rewards.js', './js/leaderboard.js', './js/main.js', './js/pwa.js', './js/debug.js'
+  './js/shop.js', './js/ui.js', './js/rewards.js', './js/extramoves.js', './js/leaderboard.js', './js/main.js', './js/pwa.js', './js/debug.js'
 ];
 
 self.addEventListener('install', event => {

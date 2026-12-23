@@ -102,7 +102,7 @@ function claimDailyGift(){
   if(g.hammer) save.boosters.hammer += g.hammer;
   if(g.moves5) save.boosters.moves5 += g.moves5;
   persist(); updateCoins(); sfx.win();
-  toast('Du fick ' + [g.coins ? g.coins + ' mynt' : '', g.hammer ? 'en hammare' : '', g.moves5 ? '+5 drag' : ''].filter(Boolean).join(', ') + '!');
+  toast('Du fick ' + [g.coins ? g.coins + ' mynt' : '', g.hammer ? 'en hammare' : '', g.moves5 ? '+5 drag (finns under brädet)' : ''].filter(Boolean).join(', ') + '!');
   if(current === 'home') renderHome();
 }
 
@@ -110,6 +110,7 @@ function claimDailyGift(){
 function renderBoosters(){
   rwEnsure();
   const n = $('#hammerN'); if(n) n.textContent = save.boosters.hammer;
+  renderMovesBtn();
   boardEl.classList.toggle('hammer-mode', !!(G && G.hammerMode));
   const b = $('#btnHammer'); if(b){ b.classList.toggle('empty', save.boosters.hammer <= 0); b.classList.toggle('on', !!(G && G.hammerMode)); }
 }
@@ -148,22 +149,13 @@ async function useHammer(r, c){
   finally { game.busy = false; game.lastAction = Date.now(); }
   if(G === game){ checkEnd(); if(!G.over) saveActiveGame(); }
 }
-// +5 drag när draget tar slut
-function continuePlus5(){
-  rwEnsure();
-  if(!G || save.boosters.moves5 <= 0) return;
-  save.boosters.moves5--;
-  G.over = false; G.moves += 5;
-  renderHUD(); renderBoosters(); saveActiveGame(); persist();
-  banner('+5 drag!', 900);
-}
 // Belöning för första vinsten på var femte bana
 function levelBoosterReward(level, first){
   rwEnsure();
   if(!first || (level + 1) % 5 !== 0) return '';
   const kind = ((level + 1) / 5) % 2 ? 'hammer' : 'moves5';
   save.boosters[kind]++;
-  return kind === 'hammer' ? '🔨 +1 hammare' : '+5 drag att använda senare';
+  return kind === 'hammer' ? '🔨 +1 hammare' : '+5 drag. Finns under brädet!';
 }
 $('#btnAqEdit').addEventListener('click', () => {
   if(!aqEdit && !decoLayout().length){ toast('Köp dekorationer i butiken först, sedan kan du ordna dem här.'); return; }

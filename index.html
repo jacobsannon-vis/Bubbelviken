@@ -63,7 +63,7 @@
       <div class="hud-box"><div class="hud-label">Bana</div><div class="hud-lvl" id="hudLvl">1</div><div class="hud-score"><span id="hudScore">0</span> p</div></div>
     </div>
     <div class="board-wrap"><div class="board" id="board"></div></div>
-    <div class="game-bottom"><button class="btn small gray" id="btnShuffle">Blanda om</button><button class="btn small blue" id="btnHammer" aria-label="Hammare">🔨 <span id="hammerN">0</span></button><span style="font-size:14px;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,.4)">Byt plats på två pjäser bredvid varandra</span></div>
+    <div class="game-bottom"><button class="btn small gray" id="btnShuffle">Blanda om</button><button class="btn small blue" id="btnHammer" aria-label="Hammare">🔨 <span id="hammerN">0</span></button><button class="btn small" id="btnMoves" aria-label="Fler drag">+ Drag <span id="movesN"></span></button><span class="swap-tip">Byt plats på två pjäser bredvid varandra</span></div>
     <div class="banner" id="banner"></div>
   </section>
 
@@ -88,7 +88,7 @@
 
   <!-- SUDOKU -->
   <section class="screen" id="sudoku">
-    <div class="topbar"><button class="iconbtn" data-go="shop" aria-label="Till butiken">←</button><span class="lvl-head">Sudoku</span><span class="coins"><span class="coin"></span><span data-coins>0</span></span></div>
+    <div class="topbar"><button class="iconbtn" data-go="sudokuBack" aria-label="Tillbaka">←</button><span class="lvl-head">Sudoku</span><span class="coins"><span class="coin"></span><span data-coins>0</span></span></div>
     <div class="sdk-info" id="sdkInfo"></div>
     <div class="sdk-wrap"><div class="sdk-grid" id="sdkGrid"></div></div>
     <div class="sdk-pad" id="sdkPad"><button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button><button data-n="0" class="erase" aria-label="Sudda">Sudda</button></div>
@@ -138,6 +138,7 @@
 <script src="./js/shop.js"></script>
 <script src="./js/ui.js"></script>
 <script src="./js/rewards.js"></script>
+<script src="./js/extramoves.js"></script>
 <script src="./js/leaderboard.js"></script>
 <script src="./js/main.js"></script>
 <script src="./js/pwa.js"></script>
