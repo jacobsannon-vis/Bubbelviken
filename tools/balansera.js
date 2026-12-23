@@ -6,17 +6,18 @@
 const {Worker, isMainThread, parentPort, workerData} = require('worker_threads');
 const fs = require('fs'), path = require('path'), os = require('os');
 const {loadGame} = require('./simulera.js');
-const FROM = 10, TO = 1000, LO = 17, HI = 34, CAP = 60;
+const FROM = 10, TO = 1000, LO = 15, HI = 34, CAP = 60;
 
-// Hur ofta boten ska klara banan. En människa som tänker efter klarar den oftare.
+// Hur ofta boten ska klara banan. En människa som tänker efter klarar den oftare:
+// gamla bana 33 klarade boten 57 % av gångerna, och den tyckte Jacob var lätt.
 function targetWin(i, tier){
   const nr = i + 1;
-  if(nr <= 20) return 0.8 - (nr - 11) * 0.015;
+  if(nr <= 20) return 0.72 - (nr - 11) * 0.015;
   const ramp = Math.min(1, (nr - 21) / 60);
-  if(tier === 2) return 0.3 - 0.1 * ramp;
-  if(tier === 1) return 0.42 - 0.1 * ramp;
-  if(nr % 10 === 1 && nr > 30) return 0.68 - 0.08 * ramp; // andrum efter en supersvår bana
-  return 0.58 - 0.1 * ramp;
+  if(tier === 2) return 0.2 - 0.05 * ramp;
+  if(tier === 1) return 0.3 - 0.06 * ramp;
+  if(nr % 10 === 1 && nr > 30) return 0.55 - 0.05 * ramp; // andrum efter en supersvår bana
+  return 0.44 - 0.07 * ramp;
 }
 async function measure(g, i, variant, games){
   g.levelCache_set(i, variant);
