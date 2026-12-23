@@ -28,6 +28,7 @@ function refreshPieceEl(p){ const el = els.get(p.id); if(el) el.innerHTML = tile
 function drawBackground(){
   $$('.cellbg', boardEl).forEach(e => e.remove());
   for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    if(G && isHole(G.board[r][c])) continue;
     const d = document.createElement('div');
     d.className = 'cellbg ' + ((r+c)%2 ? 'a' : 'b');
     const s = G && G.sand[r][c];
@@ -39,11 +40,12 @@ function drawBackground(){
   }
 }
 function renderAll(){
+  boardEl.classList.toggle('shaped', G.board.some(row => row.some(isHole)));
   $$('.piece', boardEl).forEach(e => e.remove());
   els.clear();
   drawBackground();
   for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
-    const p = G.board[r][c]; if(!p) continue;
+    const p = G.board[r][c]; if(!p || isHole(p)) continue;
     const el = makePieceEl(p); pos(el, r, c);
   }
 }
@@ -64,6 +66,7 @@ function banner(text, ms=1100){
 }
 
 /* ---------------- Mål & HUD ---------------- */
+function goalIcon(g){ return g.sand ? sandSVG() : g.stone ? stoneSVG(2) : g.net ? netGoalSVG() : g.alg ? algaeSVG() : g.chest ? chestSVG() : g.urchin ? urchinGoalSVG() : pieceSVG(g.bit, null); }
 function goalsDone(){ return G.goals.every(g => g.left <= 0); }
 function sandSVG(){ return '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="8" width="32" height="26" rx="5" fill="#e6cb8e" stroke="#9c7434" stroke-width="2.5"/><circle cx="13" cy="17" r="2" fill="#a67c38"/><circle cx="25" cy="15" r="1.6" fill="#a67c38"/><circle cx="20" cy="26" r="2.2" fill="#a67c38"/><circle cx="30" cy="27" r="1.5" fill="#a67c38"/></svg>'; }
 function renderGoals(target){
@@ -77,7 +80,7 @@ function renderGoals(target){
   box.innerHTML = '';
   G.goals.forEach(g => {
     const d = document.createElement('div'); d.className = 'goal' + (g.left<=0 ? ' ok' : ''); d.dataset.gi = G.goals.indexOf(g);
-    const icon = g.sand ? sandSVG() : g.stone ? stoneSVG(2) : g.net ? netGoalSVG() : pieceSVG(g.bit, null);
+    const icon = goalIcon(g);
     d.innerHTML = icon + '<span>' + (g.left<=0 ? '✓' : g.left) + '</span>';
     box.appendChild(d);
   });
@@ -97,8 +100,8 @@ function renderHUD(){
 function collectBit(t, r, c){
   G.goals.forEach((g, gi) => { if(g.bit != null && !g.sand && g.bit===t && g.left>0){ g.left--; if(r != null) flyToGoal(gi, r, c, pieceSVG(t, null)); } });
 }
-function goalHit(kind, r, c){ G.goals.forEach((g, gi) => { if(g[kind] && g.left>0){ g.left--; if(r != null) flyToGoal(gi, r, c, kind === 'stone' ? stoneSVG(1) : netGoalSVG()); } }); }
-// Träffa ett stenblock eller ett fisknät. Returnerar true om något ändrades.
+function goalHit(kind, r, c){ G.goals.forEach((g, gi) => { if(g[kind] && g.left>0){ g.left--; if(r != null) flyToGoal(gi, r, c, kind === 'stone' ? stoneSVG(1) : goalIcon(g)); } }); }
+// Träffa ett stenblock, en alg eller ett fisknät. Returnerar true om något ändrades.
 function hitObstacle(r, c){
   const p = G.board[r][c]; if(!p) return false;
   if(p.t === STONE){
@@ -107,6 +110,7 @@ function hitObstacle(r, c){
     else { refreshPieceEl(p); try{ fxBurstCell(r, c, STONE, false); }catch(e){} }
     return true;
   }
+  if(p.t === ALGAE){ G.algHit = true; G.board[r][c] = null; popPiece(p); goalHit('alg', r, c); sfx.net(); return true; }
   if(p.net){ p.net = false; goalHit('net', r, c); sfx.net(); refreshPieceEl(p); try{ const [x,y] = fxCellXY(r,c); fxAdd({k:'ring', x, y, r: cell*0.3, r2: cell*0.9, col:'#e8c48c', life:0.4, w:4}); for(let i=0;i<8;i++){ const a=Math.random()*6.28; fxAdd({k:'dot', x, y, vx:Math.cos(a)*120, vy:Math.sin(a)*120-30, r:2.5, col: i%2?'#b07a3c':'#e8c48c', life:0.5, g:300}); } }catch(e){} return true; }
   return false;
 }
@@ -133,12 +137,13 @@ function startLevel(i, seed){
       for(let c=0;c<COLS;c++){ const v = +row[c] || 0; sand[r][c] = v; sandTotal += v; }
     });
   }
-  let stoneTotal = 0, netTotal = 0;
-  (L.grid || []).forEach(row => { for(const ch of row){ if(ch === '1' || ch === '2') stoneTotal += +ch; else if(ch === 'n') netTotal++; } });
-  goals.forEach(g => { g.left = g.sand ? sandTotal : g.stone ? stoneTotal : g.net ? netTotal : g.n; });
-  G = { uid: Date.now() + Math.random(), level:i, board: applyObstacles(makeBoard(types), L), types, moves: L.moves, goals, sand, score:0, busy:false, over:false, sel:null, combo:0, lastAction: Date.now(), hintShown:false, hits: new Set() };
+  let stoneTotal = 0, netTotal = 0, algTotal = 0;
+  (L.grid || []).forEach(row => { for(const ch of row){ if(ch >= '1' && ch <= '3') stoneTotal += +ch; else if(ch === 'n') netTotal++; else if(ch === 'a') algTotal++; } });
+  goals.forEach(g => { g.left = g.sand ? sandTotal : g.stone ? stoneTotal : g.net ? netTotal : g.alg ? algTotal : g.n; });
+  G = { uid: Date.now() + Math.random(), level:i, board: applyObstacles(makeBoard(types), L), types, moves: L.moves, goals, sand, score:0, busy:false, over:false, sel:null, combo:0, lastAction: Date.now(), hintShown:false, hits: new Set(), turn: 0, urchin: L.urchin || null };
   let guard = 0;
   while((findRuns(G.board).length || !findHint(G.board)) && guard++ < 100) G.board = applyObstacles(makeBoard(types), L);
+  if(G.urchin) for(let k=0;k<G.urchin.max-1;k++) addUrchin();
   show('game');
   layoutBoard();
   renderAll();
@@ -151,23 +156,13 @@ function startLevel(i, seed){
 function showLevelStart(){
   const old = $('#lvlStart'); if(old) old.remove();
   const d = document.createElement('div'); d.id = 'lvlStart'; d.className = 'lvl-start';
-  const goals = G.goals.map(g => '<div class="ls-goal">' + (g.sand ? sandSVG() : g.stone ? stoneSVG(2) : g.net ? netGoalSVG() : pieceSVG(g.bit, null)) + '<b>' + g.left + '</b></div>').join('');
-  d.innerHTML = '<div class="ls-card"><div class="ls-title">Bana ' + (G.level+1) + '</div><div class="ls-goals">' + goals + '</div><div class="ls-moves">' + G.moves + ' drag</div></div>';
+  const goals = G.goals.map(g => '<div class="ls-goal">' + (goalIcon(g)) + '<b>' + g.left + '</b></div>').join('');
+  const tier = levelTier(G.level);
+  d.innerHTML = '<div class="ls-card tier' + tier + '">' + (tier ? '<div class="ls-tier">' + TIER_NAMES[tier] + ' · ' + ['', '1,5×', '2×'][tier] + ' mynt</div>' : '') + '<div class="ls-title">Bana ' + (G.level+1) + '</div><div class="ls-goals">' + goals + '</div><div class="ls-moves">' + G.moves + ' drag</div></div>';
   $('#game').appendChild(d);
   const hide = () => { if(!d.parentNode) return; d.classList.add('out'); setTimeout(() => d.remove(), 350); };
   document.addEventListener('pointerdown', hide, {once: true, capture: true});
   setTimeout(hide, 1900);
-}
-
-// Visa en kort förklaring första gången ett nytt hinder dyker upp.
-function levelIntro(L){
-  if(!save.seenTips) save.seenTips = {};
-  const has = ch => (L.grid || []).some(row => row.indexOf(ch) >= 0);
-  let tip = null;
-  if((has('1') || has('2')) && !save.seenTips.stone){ save.seenTips.stone = 1; tip = '<h2>Nytt: Stenblock</h2><div class="tip-pic">' + stoneSVG(2) + stoneSVG(1) + '</div><p>Stenblock kan inte flyttas. Gör en matchning <b>bredvid</b> stenen för att spräcka den. Vissa stenar har två lager.</p>'; }
-  else if(has('n') && !save.seenTips.net){ save.seenTips.net = 1; tip = '<h2>Nytt: Fisknät</h2><div class="tip-pic">' + netGoalSVG() + '</div><p>En pjäs i ett nät sitter fast. Matcha pjäsen (eller spräng den) så går nätet sönder och pjäsen blir fri.</p>'; }
-  if(tip){ persist(); modal(tip + '<div class="row"><button class="btn" data-m="close">Uppfattat!</button></div>'); }
-  return !!tip;
 }
 
 /* ---------------- Pågående bana: spara & återuppta ---------------- */
@@ -177,7 +172,8 @@ function serializeGame(){
     level: G.level, moves: G.moves, score: G.score,
     goals: G.goals.map(g => ({...g})),
     sand: G.sand.map(r => r.slice()),
-    board: G.board.map(row => row.map(p => p ? [p.t, p.sp || 0, p.t === STONE ? (p.hp||1) : (p.net ? 1 : 0)] : null)),
+    board: G.board.map(row => row.map(p => p ? [p.t, p.sp || 0, p.t === STONE ? (p.hp||1) : (p.net ? 1 : 0), p.tick || 0] : null)),
+    turn: G.turn || 0, urchin: G.urchin || null,
     at: Date.now()
   };
 }
@@ -202,14 +198,16 @@ function resumeGame(a){
   const types = [0,1,2,3,4,5];
   const board = a.board.map(row => row.map(x => {
     if(!Array.isArray(x)) return newPiece(randType(types));
-    if(x[0] === STONE) return {id: uid++, t: STONE, sp: null, hp: clamp(+x[2]||1, 1, 2)};
+    if(x[0] === STONE) return {id: uid++, t: STONE, sp: null, hp: clamp(+x[2]||1, 1, 3)};
+    if(x[0] === ALGAE || x[0] === CHEST || x[0] === HOLE) return {id: uid++, t: x[0], sp: null};
     const t = (x[0] === BOMB || x[0] === MINE || (x[0] >= 0 && x[0] < NP)) ? x[0] : randType(types);
     const sp = (x[1] === 'h' || x[1] === 'v' || x[1] === 'x' || x[1] === 'a') ? x[1] : null;
     const p = {id: uid++, t, sp};
     if(x[2] === 1 && t >= 0) p.net = true;
+    if(x[3] > 0 && t >= 0) p.tick = clamp(+x[3], 1, 20);
     return p;
   }));
-  G = { uid: Date.now() + Math.random(), level:a.level, board, types, moves:a.moves, goals:a.goals.map(g => ({...g, left: Math.max(0, +g.left||0)})), sand:a.sand.map(r => r.map(v => clamp(+v||0,0,3))), score:+a.score||0, busy:false, over:false, sel:null, combo:0, lastAction: Date.now(), hintShown:false, hits: new Set() };
+  G = { uid: Date.now() + Math.random(), level:a.level, board, types, moves:a.moves, goals:a.goals.map(g => ({...g, left: Math.max(0, +g.left||0)})), sand:a.sand.map(r => r.map(v => clamp(+v||0,0,3))), score:+a.score||0, busy:false, over:false, sel:null, combo:0, lastAction: Date.now(), hintShown:false, hits: new Set(), turn: +a.turn||0, urchin: a.urchin || null };
   show('game');
   layoutBoard();
   renderAll();
