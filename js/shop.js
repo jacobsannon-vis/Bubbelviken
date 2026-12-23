@@ -55,7 +55,7 @@ function renderShop(){
   });
 }
 $('#shopSudokuBar').addEventListener('click', e => { if(e.target.closest('#btnSudoku')) openSudoku(); });
-function openSudoku(){ sdkEnsure(); if(!save.sudoku) sdkNew(); sdkSel = -1; show('sudoku'); sdkRender(); sdkMessage('', false); }
+function openSudoku(){ sdkForMoves = false; sdkEnsure(); if(!save.sudoku) sdkNew(); sdkSel = -1; show('sudoku'); sdkRender(); sdkMessage('', false); }
 $('#shopList').addEventListener('click', e => {
   const lk = e.target.closest('[data-locked]');
   if(lk){ openSudoku(); sdkMessage('Lös sudokut för att låsa upp ett köp.', false); return; }
