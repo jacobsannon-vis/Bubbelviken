@@ -22,7 +22,7 @@ updateCoins();
 function boot(){
   if(save.activeGame && validActive(save.activeGame)){
     const lv = save.activeGame.level + 1;
-    if(resumeGame(save.activeGame)){ setTimeout(() => toast('Fortsätter på bana ' + lv), 200); return; }
+    if(resumeGame(save.activeGame)){ if(!G.out) setTimeout(() => toast('Fortsätter på bana ' + lv), 200); return; }
   }
   renderHome();
   setTimeout(() => { if(current === 'home') checkDailyGift(); }, 700);

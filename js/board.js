@@ -171,25 +171,30 @@ function levelIntro(L){
 }
 
 /* ---------------- Pågående bana: spara & återuppta ---------------- */
-function serializeGame(){
-  if(!G || G.over) return null;
+function serializeGame(outOfMoves){
+  if(!G || (G.over && !outOfMoves)) return null;
   return {
     level: G.level, moves: G.moves, score: G.score,
     goals: G.goals.map(g => ({...g})),
     sand: G.sand.map(r => r.slice()),
     board: G.board.map(row => row.map(p => p ? [p.t, p.sp || 0, p.t === STONE ? (p.hp||1) : (p.net ? 1 : 0)] : null)),
+    extra: G.extra || 0, bought: G.bought || 0, out: !!outOfMoves,
     at: Date.now()
   };
 }
 function saveActiveGame(){
   try{ const a = serializeGame(); if(a){ save.activeGame = a; persist(); } }catch(e){}
 }
+// Dragen är slut men banan kan fortsätta om spelaren skaffar fler drag.
+function saveOutOfMoves(){
+  try{ const a = serializeGame(true); if(a){ save.activeGame = a; persist(); } }catch(e){}
+}
 function clearActiveGame(){ save.activeGame = null; persist(); }
 function validActive(a){
   try{
     if(!a || typeof a !== 'object') return false;
     if(!(a.level >= 0 && a.level < LEVEL_COUNT)) return false;
-    if(!(a.moves > 0)) return false;
+    if(!(a.moves > 0 || (a.out && a.moves === 0))) return false;
     if(!Array.isArray(a.board) || a.board.length !== ROWS || a.board.some(r => !Array.isArray(r) || r.length !== COLS)) return false;
     if(!Array.isArray(a.sand) || a.sand.length !== ROWS) return false;
     if(!Array.isArray(a.goals) || !a.goals.length) return false;
@@ -215,6 +220,8 @@ function resumeGame(a){
   renderAll();
   renderHUD();
   if(!findHint(G.board)){ shuffleBoard(); renderAll(); }
+  G.extra = Math.max(0, +a.extra || 0); G.bought = Math.max(0, +a.bought || 0);
   if(goalsDone()) { checkEnd(); }
+  else if(a.out) loseLevel();
   return true;
 }

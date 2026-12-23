@@ -4,6 +4,7 @@
 /* ---------------- Navigering, modaler ---------------- */
 let current = 'home';
 function show(name){
+  if(name === 'sudokuBack') return leaveSudoku();
   current = name;
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === name));
   try{ ['home','levels','game','akvarium','shop','sudoku','topplista'].forEach(n => $('#app').classList.toggle('land-' + n, n === name)); }catch(e){}
@@ -105,8 +106,7 @@ $('#modal').addEventListener('click', e => {
   closeModal();
   if(m === 'next') startLevel(Math.min(G.level+1, LEVEL_COUNT-1));
   else if(m === 'retry') startLevel(G.level);
-  else if(m === 'aq') show('akvarium');
-  else if(m === 'levels') show('levels');
+  else if(m === 'aq' || m === 'levels'){ if(G && G.out) clearActiveGame(); show(m === 'aq' ? 'akvarium' : 'levels'); }
   else if(m === 'quit'){ if(G) G.over = true; clearActiveGame(); show('levels'); }
   else if(m === 'export'){ openExport(); }
   else if(m === 'import'){ doImport(); }
@@ -114,7 +114,9 @@ $('#modal').addEventListener('click', e => {
   else if(m === 'resume') {}
   else if(m === 'gift'){ claimDailyGift(); }
   else if(m.indexOf('theme:') === 0){ pickTheme(m.slice(6)); }
-  else if(m === 'plus5'){ continuePlus5(); }
+  else if(m === 'plus5'){ usePlus5(); }
+  else if(m === 'buyMoves'){ buyMoves(); }
+  else if(m === 'sudokuMoves'){ openSudokuForMoves(); }
   else if(m === 'sound'){ save.sound = !save.sound; persist(); if(save.sound) startMusic(); else stopMusic(); openSettings(); }
   else if(m === 'music'){ save.music = save.music === false; persist(); if(musicOn()) startMusic(); else stopMusic(); openSettings(); }
   else if(m === 'reset'){ modal('<h2>Börja om?</h2><p>Alla mynt, banor, fiskar och dekorationer tas bort.</p><div class="row"><button class="btn" style="background:linear-gradient(180deg,#ff8a80,#e0463a);box-shadow:0 4px 0 #9c241b" data-m="reset2">Ja, börja om</button><button class="btn gray" data-m="close">Avbryt</button></div>'); }

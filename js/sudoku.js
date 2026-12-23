@@ -10,9 +10,9 @@ function sdkEnsure(){ for(const k in SDK_KEY_FIELDS){ if(save[k] === undefined) 
 // 1 = bara enkla steg (enda möjliga siffra i en ruta / enda plats i en rad, kolumn eller ruta)
 // 2 = kräver dessutom kandidat-tekniker (par och "pekande" siffror i en ruta)
 const SDK_LEVELS = {
-  latt:  { name: 'Lätt',  n: 6, br: 2, bc: 3, tech: 1, credits: 1, label: 'Lätt 6×6' },
-  medel: { name: 'Medel', n: 9, br: 3, bc: 3, tech: 1, credits: 1, label: 'Medel 9×9' },
-  svar:  { name: 'Svår',  n: 9, br: 3, bc: 3, tech: 2, credits: 2, label: 'Svår 9×9' }
+  latt:  { name: 'Lätt',  n: 6, br: 2, bc: 3, tech: 1, credits: 1, moves: 5, label: 'Lätt 6×6' },
+  medel: { name: 'Medel', n: 9, br: 3, bc: 3, tech: 1, credits: 1, moves: 10, label: 'Medel 9×9' },
+  svar:  { name: 'Svår',  n: 9, br: 3, bc: 3, tech: 2, credits: 2, moves: 15, label: 'Svår 9×9' }
 };
 sdkEnsure();
 // v3.3.3 gjorde 6×6 med 3 rader × 2 kolumner en kort stund. Byt ut sådana mot vanliga 2 rader × 3 kolumner.
@@ -204,10 +204,10 @@ function sdkRender(){
   sdkRenderPad(S, n);
   const left = S.grid.filter(v => !v).length;
   const L = SDK_LEVELS[S.level] || { name: '4×4', credits: 1 };
-  const lv = Object.keys(SDK_LEVELS).map(k => '<button type="button" class="sdk-lvl' + (k === (S.level || '') ? ' on' : '') + '" data-lvl="' + k + '">' + SDK_LEVELS[k].label + '</button>').join('');
+  const lv = Object.keys(SDK_LEVELS).map(k => '<button type="button" class="sdk-lvl' + (k === (S.level || '') ? ' on' : '') + '" data-lvl="' + k + '">' + SDK_LEVELS[k].label + (sdkForMoves ? '<small>+' + SDK_LEVELS[k].moves + ' drag</small>' : '') + '</button>').join('');
   $('#sdkInfo').innerHTML = '<div class="sdk-levels" role="group" aria-label="Svårighet">' + lv + '</div>' +
-    '<div class="sdk-stat"><span class="rule">Siffrorna 1–' + n + ' en gång i varje rad, kolumn och inramad ruta (' + D.br + ' rader × ' + D.bc + ' kolumner). ' + (L.credits > 1 ? '<b>Ger ' + L.credits + ' köp!</b>' : '') +
-    '<br></span>Lösta: <b>' + save.sudokuSolved + '</b> · Olåsta köp: <b>' + save.sudokuCredits + '</b>' + (left ? ' · ' + left + ' kvar' : '') + '</div>';
+    '<div class="sdk-stat">' + (sdkForMoves ? '<b>Lös sudokut så får du +' + (L.moves || 5) + ' drag på bana ' + (G.level + 1) + '!</b><br>' : '') + '<span class="rule">Siffrorna 1–' + n + ' en gång i varje rad, kolumn och inramad ruta (' + D.br + ' rader × ' + D.bc + ' kolumner). ' + (L.credits > 1 && !sdkForMoves ? '<b>Ger ' + L.credits + ' köp!</b>' : '') +
+    '<br></span>Lösta: <b>' + save.sudokuSolved + '</b>' + (sdkForMoves ? '' : ' · Olåsta köp: <b>' + save.sudokuCredits + '</b>') + (left ? ' · ' + left + ' kvar' : '') + '</div>';
 }
 function sdkRenderPad(S, n){
   const pad = $('#sdkPad');
@@ -231,6 +231,7 @@ function sdkCheck(){
   if(S.grid.some(v => !v)){ sdkMessage(''); return; }
   if(sdkConflicts(S, geo).size === 0){
     const L = SDK_LEVELS[S.level] || { credits: 1 };
+    if(sdkForMoves && G){ save.sudokuSolved++; save.sudoku = null; sdkSel = -1; sudokuGaveMoves(L.moves || 5); return; }
     save.sudokuSolved++; save.sudokuCredits += L.credits;
     sfx.win();
     save.sudoku = null; persist(); sdkSel = -1; sdkRender();
