@@ -578,11 +578,21 @@ boardEl.addEventListener('touchstart', e => e.preventDefault(), {passive:false})
 
 $('#btnShuffle').addEventListener('click', async () => {
   if(!G || G.busy || G.over) return;
-  const game = G; game.busy = true; clearSel();
-  try{ shuffleBoard(); renderAll(); sfx.swap(); await sleep(200); }
-  catch(err){ logError(err); }
-  finally{ game.busy = false; }
-  saveActiveGame();
+  // Att blanda om räknas som ett drag (v3.8.2): alger växer och sjöborrar räknar ner
+  if(G.moves <= 1){ toast('Att blanda om kostar ett drag, och du har bara ett kvar'); return; }
+  const game = G; game.busy = true; game.lastAction = Date.now(); clearSel(); clearHint();
+  if(game.hammerMode) setHammerMode(false);
+  try{
+    game.moves--; floatText(3, 3.5, '−1 drag');
+    shuffleBoard(); renderAll(); sfx.swap(); renderHUD();
+    await sleep(200);
+    if(G !== game) return;
+    endTurn();
+    await ensureMoves();
+    renderHUD();
+  } catch(err){ logError(err); }
+  finally{ game.busy = false; game.lastAction = Date.now(); }
+  if(G === game){ checkEnd(); if(!G.over) saveActiveGame(); }
 });
 $('#btnQuit').addEventListener('click', () => {
   if(!G) return show('levels');
