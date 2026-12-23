@@ -129,7 +129,8 @@ $('#btnHammer').addEventListener('click', () => {
   clearSel(); setHammerMode(true);
 });
 async function useHammer(r, c){
-  if(!G || G.busy || G.over || !G.board[r][c]) return;
+  if(!G || G.busy || G.over || !G.board[r][c] || isHole(G.board[r][c])) return;
+  if(isChest(G.board[r][c])){ toast('Kistan går inte att slå sönder. Ta bort pjäserna under den.'); return; }
   const game = G;
   setHammerMode(false);
   save.boosters.hammer--; persist(); renderBoosters();

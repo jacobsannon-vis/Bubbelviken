@@ -25,16 +25,22 @@ function makeBoard(types){
 function isBomb(p){ return p && p.t === BOMB; }
 function isMine(p){ return !!p && p.t === MINE; }
 function isStone(p){ return !!p && p.t === STONE; }
-// Fasta rutor: stenblock och pjäser i fisknät. De kan inte flyttas och faller inte.
-function isFixed(p){ return !!p && (p.t === STONE || !!p.net); }
+function isAlgae(p){ return !!p && p.t === ALGAE; }
+function isChest(p){ return !!p && p.t === CHEST; }
+function isHole(p){ return !!p && p.t === HOLE; }
+// Fasta rutor: stenblock, alger, hål i brädet och pjäser i fisknät. De kan inte flyttas och faller inte.
+function isFixed(p){ return !!p && (p.t === STONE || p.t === ALGAE || p.t === HOLE || !!p.net); }
 
-// Lägg banans hinder (stenblock och fisknät) på ett nytt bräde.
+// Lägg banans hinder på ett nytt bräde. Tecknen förklaras i levels.js.
 function applyObstacles(b, L){
   if(!L || !L.grid) return b;
   for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
     const ch = (L.grid[r] || '')[c];
-    if(ch === '1' || ch === '2') b[r][c] = {id: uid++, t: STONE, sp: null, hp: +ch};
+    if(ch >= '1' && ch <= '3') b[r][c] = {id: uid++, t: STONE, sp: null, hp: +ch};
     else if(ch === 'n') b[r][c].net = true;
+    else if(ch === 'a') b[r][c] = {id: uid++, t: ALGAE, sp: null};
+    else if(ch === 'k') b[r][c] = {id: uid++, t: CHEST, sp: null};
+    else if(ch === '#') b[r][c] = {id: uid++, t: HOLE, sp: null};
   }
   return b;
 }

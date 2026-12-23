@@ -588,3 +588,19 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   .mv-ic{width:26px;font-size:22px}
   .modal p.mv-how{font-size:12.5px;margin:6px 0 2px}
 }
+
+/* v3.8: hål i brädet, sjöborrar, svåra banor */
+.board.shaped{background:none;box-shadow:none;overflow:visible}
+.board.shaped .cellbg.a{background:linear-gradient(160deg,rgba(20,90,140,.72),rgba(3,40,75,.62))}
+.board.shaped .cellbg.b{background:linear-gradient(160deg,rgba(40,115,165,.72),rgba(8,55,95,.62))}
+.board.shaped .beam{border-radius:12px}
+.piece .tick.hot{transform-box:fill-box;transform-origin:50% 50%;animation:tickHot .7s ease-in-out 4 alternate}
+@keyframes tickHot{from{transform:scale(1)}to{transform:scale(1.2)}}
+@media (prefers-reduced-motion: reduce){.piece .tick.hot{animation:none}}
+.lvl.tier1:not(.locked):not(.done){background:linear-gradient(180deg,#ff8a5c,#d83a2b);box-shadow:0 4px 0 #8f1f16,0 6px 10px rgba(0,0,0,.25)}
+.lvl.tier2:not(.locked):not(.done){background:linear-gradient(180deg,#a96cf0,#5b2a91);box-shadow:0 4px 0 #35135e,0 6px 10px rgba(0,0,0,.25)}
+.lvl-tier{position:absolute;right:-6px;top:-8px;font-size:22px;line-height:1;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.ls-tier{display:inline-block;margin:-2px 0 6px;padding:4px 14px;border-radius:999px;background:#d83a2b;color:#fff;font-weight:900;font-size:16px}
+.ls-card.tier2 .ls-tier{background:#5b2a91}
+.ls-card.tier1{border-color:#ffb59c}
+.ls-card.tier2{border-color:#c9a2ff}

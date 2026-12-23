@@ -73,10 +73,10 @@ function renderLevels(){
     const st = save.stars[i]||0;
     const locked = i+1 > save.unlocked;
     const isNext = !locked && i+1 === save.unlocked && !st;
-    b.className = 'lvl' + (locked ? ' locked' : st ? ' done' : '') + (isNext ? ' next' : '');
+    b.className = 'lvl' + (locked ? ' locked' : st ? ' done' : '') + (isNext ? ' next' : '') + (levelTier(i) ? ' tier' + levelTier(i) : '');
     b.style.left = pts[k][0] + 'px'; b.style.top = pts[k][1] + 'px';
-    b.innerHTML = locked ? '🔒' : (i+1) + '<span class="stars">' + (st ? '★'.repeat(st) : '&nbsp;') + '</span>';
-    b.setAttribute('aria-label', 'Bana ' + (i+1) + (locked ? ', låst' : ''));
+    b.innerHTML = locked ? '🔒' : (i+1) + (levelTier(i) ? '<span class="lvl-tier">' + (levelTier(i) === 2 ? '💀' : '🔥') + '</span>' : '') + '<span class="stars">' + (st ? '★'.repeat(st) : '&nbsp;') + '</span>';
+    b.setAttribute('aria-label', 'Bana ' + (i+1) + (levelTier(i) ? ', ' + TIER_NAMES[levelTier(i)].toLowerCase() : '') + (locked ? ', låst' : ''));
     b.addEventListener('click', () => { if(locked){ toast('Klara bana ' + i + ' först'); return; } startLevel(i); });
     inner.appendChild(b);
     if(isNext || (k === n-1 && !locked && save.unlocked > to)){

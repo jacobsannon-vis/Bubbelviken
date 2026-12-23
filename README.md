@@ -7,7 +7,7 @@ Ett eget match-3-spel med akvarium. Webbapp (PWA) som läggs till på hemskärme
 - `index.html` – skärmarna (HTML) och laddar stil och kod.
 - `css/bubbelviken.css` – all stil, inklusive liggande läge.
 - `js/` – spelets kod, laddas i ordning som vanliga skript och delar samma globala scope:
-  `util` → `audio` → `save` → `pieces` → `levels` → `engine` → `board` → `moves` → `aquarium` → `sudoku` → `shop` → `ui` → `rewards` → `extramoves` → `leaderboard` → `main` → `pwa` → `debug`.
+  `util` → `audio` → `save` → `pieces` → `balans` → `levels` → `engine` → `hinder` → `board` → `moves` → `aquarium` → `sudoku` → `shop` → `ui` → `rewards` → `extramoves` → `leaderboard` → `main` → `pwa` → `debug`.
   En fil får bara *köra* kod (inte bara definiera funktioner) som använder saker från filer före den.
 - `sw.js` – offline-cache.
 - `firestore.rules` – säkerhetsregler för topplistan. Ändras de måste de även klistras in i Firebase-konsolen.
@@ -16,3 +16,7 @@ Ett eget match-3-spel med akvarium. Webbapp (PWA) som läggs till på hemskärme
 
 1. Höj `APP_VERSION` i `js/pwa.js` och `CACHE_NAME` i `sw.js` till samma version.
 2. Lägger du till en ny fil: lägg in den i `PRECACHE` i `sw.js`, annars fungerar den inte offline.
+
+## Banornas svårighet
+
+`js/balans.js` innehåller antalet drag för bana 11–1000. Den räknas fram av `node tools/balansera.js`, där en bot spelar varje bana många gånger med spelets riktiga logik. Kör om den när bangeneratorn, hindren eller matchlogiken ändras. `tools/` ingår inte i själva spelet.

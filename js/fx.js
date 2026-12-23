@@ -37,7 +37,7 @@ function fxCellXY(r, c){
   const b = boardEl.getBoundingClientRect(), a = $('#app').getBoundingClientRect();
   return [b.left - a.left + (c + 0.5) * cell, b.top - a.top + (r + 0.5) * cell];
 }
-function fxColors(t){ return t >= 0 && t < FX_COLORS.length ? FX_COLORS[t] : t === STONE ? ['#cfd8de','#7f8d98','#ffffff'] : ['#fff27a','#ff9fc4','#7fdcff']; }
+function fxColors(t){ return t >= 0 && t < FX_COLORS.length ? FX_COLORS[t] : t === STONE ? ['#cfd8de','#7f8d98','#ffffff'] : t === ALGAE ? ['#b6e34a','#5f9e1e','#eaffb0'] : t === URCHIN_FX ? ['#b06bff','#5b2a91','#f0d9ff'] : ['#fff27a','#ff9fc4','#7fdcff']; }
 
 // Pjäs försvinner: gnistor i pjäsens färg + en liten ring
 function fxBurst(x, y, t, big){
