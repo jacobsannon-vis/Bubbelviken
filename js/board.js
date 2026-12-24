@@ -94,6 +94,7 @@ function renderHUD(){
   if(low && G.moves === 5 && !G.warned5){ G.warned5 = true; banner('5 drag kvar!', 1000); }
   $('#hudLvl').textContent = G.level+1;
   $('#hudScore').textContent = G.score;
+  markChestGoals();
   renderGoals();
   if(typeof renderBoosters === 'function') renderBoosters();
 }

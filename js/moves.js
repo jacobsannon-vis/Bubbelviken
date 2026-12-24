@@ -568,6 +568,7 @@ function endTouch(e){
     clearSel();
   }
   if(isHole(G.board[t.r][t.c])) return;
+  tapTip(G.board[t.r][t.c]);
   G.sel = [t.r, t.c];
   const p = G.board[t.r][t.c]; const el = p && els.get(p.id); if(el) el.classList.add('sel');
   G.lastAction = Date.now();
