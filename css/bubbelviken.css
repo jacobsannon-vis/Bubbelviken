@@ -95,6 +95,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .item .act{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:112px}
 .item .price{display:flex;align-items:center;justify-content:center;gap:4px;font-weight:900}
 .item .btn{min-height:36px;font-size:14px;padding:4px 10px;white-space:nowrap}
+.item .price s.old{font-size:12px;font-weight:700;opacity:.55;margin-right:2px}
+.item .btn.half{min-height:30px;font-size:12.5px}
 .item .need{font-size:11px;font-weight:800;color:#9b4514;text-align:center;line-height:1.15}
 .item.locked{opacity:.7}
 

@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.9.1",
+    "nyheter": [
+      "Du kan nu köpa till akvariet direkt med mynt, utan sudoku. Löser du ett sudoku får du ett köp till halva priset."
+    ]
+  },
+  {
     "version": "3.9",
     "nyheter": [
       "Ny sudokunivå: Lättast 4×4, för den som vill börja enkelt.",
