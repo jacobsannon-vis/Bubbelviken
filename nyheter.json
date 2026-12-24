@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.9.2",
+    "nyheter": [
+      "Bana 35 och flera andra banor är lättare. Har du redan börjat får du välja den nya versionen.",
+      "Algerna växer långsammare: först efter två drag i rad utan att du rört dem. De vilar också när du skaffat fler drag.",
+      "Förlorar du en bana får du 2 extra drag nästa försök, upp till 10."
+    ]
+  },
+  {
     "version": "3.9.1",
     "nyheter": [
       "Du kan nu köpa till akvariet direkt med mynt, utan sudoku. Löser du ett sudoku får du ett köp till halva priset."

@@ -481,6 +481,7 @@ function winLevel(movesLeft){
   const tier = levelTier(G.level);
   const reward = Math.round((first ? 50 + Math.min(G.level, 40)*5 : 15) * [1, 1.5, 2][tier]) + movesLeft*2;
   save.coins += reward;
+  if(save.fails) delete save.fails[G.level];
   save.stars[G.level] = Math.max(save.stars[G.level]||0, stars);
   const boosterTxt = levelBoosterReward(G.level, first);
   const prevUnlocked = save.unlocked;
@@ -505,14 +506,14 @@ function winLevel(movesLeft){
   const rw = $('#modal .reward'); if(rw) flyCoins(rw, reward);
 }
 function loseLevel(){
-  G.over = true; G.out = true;
+  G.over = true; G.out = true; countFail();
   saveOutOfMoves(); // banan ligger kvar så att den kan fortsätta med fler drag, även om appen stängs
   sfx.lose();
   const left = G.goals.map(g => g.left).reduce((a,b)=>a+b,0);
-  modal('<h2>Slut på drag</h2><p>Det fattades ' + left + ' till målet. Skaffa fler drag och fortsätt!</p>' +
+  modal('<h2>Slut på drag</h2><p>Det fattades ' + left + ' till målet. Skaffa fler drag och fortsätt'+ (cellsWhere(isAlgae).length ? ', så vilar algerna under tiden' : '') + '!</p>' +
     '<div class="goals" id="loseGoals"></div>' +
     movesOptionsHTML() +
-    '<div class="mv-end"><button class="btn small gray" data-m="retry">Börja om banan</button>' +
+    '<div class="mv-end"><button class="btn small gray" data-m="retry">Börja om, +' + failBonus(G.level) + ' drag</button>' +
     '<button class="btn small gray" data-m="aq">Akvariet</button>' +
     '<button class="btn small gray" data-m="levels">Alla banor</button></div>');
   renderGoals($('#loseGoals'));
