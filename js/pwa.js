@@ -67,11 +67,70 @@ $('#installDismiss').addEventListener('click', () => {
 try{ const mq = window.matchMedia('(display-mode: standalone)'); if(mq.addEventListener) mq.addEventListener('change', updateInstallPill); }catch(e){}
 updateInstallPill();
 
+/* Nyheter: nyheter.json har det som är nytt i varje version, nyaste först.
+   Rutan "Ny version finns" visas av den gamla versionen, så den läser filen ur den nya versionens cache (fungerar även offline).
+   Ändra därför inte filens format, eller namnen på cacherna, utan att tänka på versioner som redan ligger på telefonen. */
+const NEWS_KEY = 'bubbelviken_news_seen';
+const NEWS_BASE = '3.8.4'; // sista versionen utan nyheter
+function cmpVersion(a, b){
+  const p = v => String(v).replace(/^v/, '').split('.').map(n => parseInt(n, 10) || 0);
+  const x = p(a), y = p(b);
+  for(let i = 0; i < Math.max(x.length, y.length); i++){ const d = (x[i] || 0) - (y[i] || 0); if(d) return d; }
+  return 0;
+}
+function newsAfter(list, version){
+  if(!Array.isArray(list)) return [];
+  return list.filter(n => n && n.version && Array.isArray(n.nyheter) && n.nyheter.length && cmpVersion(n.version, version) > 0)
+    .sort((a, b) => cmpVersion(b.version, a.version));
+}
+function newsItemsHTML(news){
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  return news.map(n => n.nyheter.map(t => '<li>' + esc(t) + '</li>').join('')).join('');
+}
+async function readWaitingNews(){
+  const prefix = 'bubbelviken-';
+  const names = (await caches.keys()).filter(k => k.indexOf(prefix) === 0 && cmpVersion(k.slice(prefix.length), APP_VERSION) > 0)
+    .sort((a, b) => cmpVersion(b.slice(prefix.length), a.slice(prefix.length)));
+  if(!names.length) return [];
+  const res = await (await caches.open(names[0])).match('./nyheter.json');
+  return res ? res.json() : [];
+}
+function newsSeen(){ try{ return localStorage.getItem(NEWS_KEY); }catch(e){ return APP_VERSION; } }
+function setNewsSeen(v){ try{ localStorage.setItem(NEWS_KEY, v); }catch(e){} }
+// iOS kan byta version av sig själv när appen har varit stängd. Då syns aldrig uppdateringsrutan, så nyheterna visas en gång på startsidan i stället.
+async function checkNews(){
+  const seen = newsSeen();
+  if(seen && cmpVersion(seen, APP_VERSION) >= 0) return false;
+  const isNew = !seen && save.unlocked <= 1 && !save.plays && !Object.keys(save.stars).length;
+  if(isNew){ setNewsSeen(APP_VERSION); return false; }
+  let news = [];
+  try{ const res = await fetch('./nyheter.json'); if(!res.ok) return false; news = newsAfter(await res.json(), seen || NEWS_BASE); }catch(e){ return false; }
+  if(current !== 'home' || $('#modalBg').classList.contains('show')) return false;
+  setNewsSeen(APP_VERSION);
+  if(!news.length) return false;
+  modal('<h2>Nyheter</h2><ul class="news-list">' + newsItemsHTML(news) + '</ul><div class="row"><button class="btn" data-m="close" id="newsOk">Okej</button></div>');
+  $('#newsOk').addEventListener('click', () => setTimeout(homePopups, 300));
+  return true;
+}
+// Rutor som får dyka upp på startsidan, en i taget: först nyheter, sedan dagens gåva.
+async function homePopups(){
+  if(current !== 'home') return;
+  if(await checkNews()) return;
+  if(current === 'home') checkDailyGift();
+}
+
 /* Uppdateringar */
 let updateShownFor = null;
-function showUpdateBar(worker){
+let updateNewsVersion = null; // nyaste versionen vars nyheter visas i uppdateringsrutan
+async function showUpdateBar(worker){
   if(worker && updateShownFor === worker) return;
-  updateShownFor = worker || true;
+  const mine = updateShownFor = worker || true;
+  let news = [];
+  try{ news = newsAfter(await Promise.race([readWaitingNews(), new Promise(res => setTimeout(res, 1500))]), APP_VERSION); }catch(e){}
+  if(updateShownFor !== mine) return; // en ännu nyare version hann komma
+  updateNewsVersion = news.length ? news[0].version : null;
+  $('#updateNews').innerHTML = newsItemsHTML(news);
+  $('#updateNewsBox').hidden = !news.length;
   $('#updateBar').classList.add('show');
 }
 function hideUpdateBar(){ $('#updateBar').classList.remove('show'); }
@@ -106,6 +165,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
   });
 }
 $('#updateNow').addEventListener('click', () => {
+  if(updateNewsVersion) setNewsSeen(updateNewsVersion);
   try{ saveNow(); }catch(e){}
   const w = (swReg && swReg.waiting) || (updateShownFor && updateShownFor.postMessage ? updateShownFor : null);
   if(w){ updateRequested = true; w.postMessage({ type: 'SKIP_WAITING' }); }
