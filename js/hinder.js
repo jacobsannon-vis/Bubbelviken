@@ -71,7 +71,9 @@ function spawnUrchins(){
 }
 
 /* ---------------- Alger ----------------
-   Matcha bredvid en alg för att ta bort den. Ett drag utan att röra någon alg låter dem växa en ruta. */
+   Matcha bredvid en alg för att ta bort den. Två drag i rad utan att röra någon alg låter dem växa en ruta.
+   Efter extra drag (G.algRest) vilar de lika många drag, så att köpta drag alltid hjälper. */
+const ALGAE_PATIENCE = 2;
 function growAlgae(){
   const algae = cellsWhere(isAlgae);
   if(!algae.length || algae.length >= ALGAE_MAX) return;
@@ -88,12 +90,23 @@ function growAlgae(){
   sfx.algae();
 }
 
+// Fler försök ger fler drag: 2 extra för varje förlust på samma bana, som mest 10. Nollställs vid vinst.
+function failBonus(i){ return Math.min(10, 2 * (save.fails && save.fails[i] || 0)); }
+function countFail(){
+  if(G.failed) return;
+  G.failed = true;
+  if(!save.fails) save.fails = {};
+  save.fails[G.level] = (save.fails[G.level] || 0) + 1;
+}
+
 // Körs efter varje drag som räknas, när brädet lugnat sig.
 function endTurn(){
   const algHit = G.algHit; G.algHit = false;
   G.turn = (G.turn || 0) + 1;
   if(goalsDone()) return;
-  if(!algHit) growAlgae();
+  G.algIdle = algHit ? 0 : (G.algIdle || 0) + 1;
+  if(G.algRest > 0){ G.algRest--; G.algIdle = 0; }
+  else if(G.algIdle >= ALGAE_PATIENCE){ G.algIdle = 0; growAlgae(); }
   tickUrchins();
   spawnUrchins();
 }
@@ -117,9 +130,9 @@ const HAZARD_TIPS = [
   {id:'chest2', goal:'chest', on: L => gridHas(L, 'k'), is: isChest, title:'Skattkistor', short:'Ta bort pjäserna under kistan så faller den',
     pic: () => demoPic([dmP(0,'dm-fall'), [chestSVG(),'dm-chest'], dmP(4,'dm-fall'), dmP(1,'dm-go'), dmP(1,'dm-go'), dmP(1,'dm-go')]),
     text:'Få ner kistan till <b>den understa rutan</b>, där den gula pilen pekar. Matcha bort pjäserna <b>under</b> kistan så faller den. Den kan inte sprängas. Nya kistor kommer uppifrån tills du har fått alla.'},
-  {id:'algae2', goal:'alg', on: L => gridHas(L, 'a'), is: isAlgae, title:'Alger som växer', short:'Matcha bredvid algen för att ta bort den',
+  {id:'algae3', goal:'alg', on: L => gridHas(L, 'a'), is: isAlgae, title:'Alger som växer', short:'Matcha bredvid algen för att ta bort den',
     pic: () => demoPic([dmP(3,'dm-go'), dmP(3,'dm-go'), dmP(3,'dm-go'), dmP(5), [algaeSVG(),'dm-go2'], dmP(2)]),
-    text:'Gör en matchning <b>precis bredvid</b> en alg för att ta bort den. Gör du ett drag utan att ta bort någon alg <b>växer de en ruta till</b>. Målet är att få bort alla.'},
+    text:'Gör en matchning <b>precis bredvid</b> en alg för att ta bort den. Gör du <b>två drag i rad</b> utan att ta bort någon alg växer de en ruta till. Målet är att få bort alla.'},
   {id:'urchin2', goal:'urchin', on: L => !!L.urchin, is: p => p.tick > 0, title:'Sjöborrar', short:'Matcha pjäsen innan siffran når noll',
     pic: () => demoPic([dmP(1), dmP(2), dmP(5), dmP(0,'dm-go'), dmP(0,'dm-go',null,3), dmP(0,'dm-go')]),
     text:'Sjöborren sitter på en vanlig pjäs. Matcha pjäsen med två likadana <b>innan siffran når noll</b>. Den räknar ner för varje drag, och hinner den till noll <b>förlorar du ' + URCHIN_COST + ' drag</b>.'},

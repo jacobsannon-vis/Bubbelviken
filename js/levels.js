@@ -81,7 +81,7 @@ function generateLevel(i, variant){
   const tier = levelTier(i);
   const main = n < FIRST_KINDS.length ? FIRST_KINDS[n] : KINDS[(n + 3) % KINDS.length];
   // Extra hinder utöver huvudhindret: fler på svåra banor och längre fram
-  const extras = n < FIRST_KINDS.length ? 0 : Math.min(3, tier + (R() < 0.35 + step ? 1 : 0));
+  const extras = n < FIRST_KINDS.length ? 0 : Math.min(i < 60 ? Math.max(1, tier) : 3, tier + (R() < 0.35 + step ? 1 : 0));
   const kinds = [main];
   const pool = KINDS.filter(k => k !== main && k !== 'collect');
   while(kinds.length < 1 + extras) kinds.push(pool.splice(rr(pool.length), 1)[0]);

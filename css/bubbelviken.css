@@ -670,3 +670,4 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   #updateBar .news-list{max-height:46vh}
 }
 .modal #newsOk{grid-column:1/-1}
+.ls-bonus{font-size:13px;color:#2a7d1b}

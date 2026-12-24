@@ -22,7 +22,7 @@ updateCoins();
 function boot(){
   if(save.activeGame && validActive(save.activeGame)){
     const lv = save.activeGame.level + 1;
-    if(resumeGame(save.activeGame)){ if(!G.out) setTimeout(() => toast('Fortsätter på bana ' + lv), 200); return; }
+    if(resumeGame(save.activeGame)){ if(!G.out && !G.busy) setTimeout(() => toast('Fortsätter på bana ' + lv), 200); return; }
   }
   renderHome();
   setTimeout(() => homePopups(), 700); // i pwa.js, som laddas senare
@@ -37,7 +37,7 @@ idbOpen().then(async db => {
     save = normalizeSave(o);
     try{ localStorage.setItem(KEY, JSON.stringify(save)); }catch(e){}
     updateCoins();
-    if(current === 'home' && save.activeGame && validActive(save.activeGame)){ const lv = save.activeGame.level+1; if(resumeGame(save.activeGame)) toast('Fortsätter på bana ' + lv); }
+    if(current === 'home' && save.activeGame && validActive(save.activeGame)){ const lv = save.activeGame.level+1; if(resumeGame(save.activeGame) && !G.busy) toast('Fortsätter på bana ' + lv); }
     else if(current === 'home') renderHome();
   } else persist();
 }).catch(()=>{});

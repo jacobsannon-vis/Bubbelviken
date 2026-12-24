@@ -41,7 +41,7 @@ function openMovesPanel(){
 $('#btnMoves').addEventListener('click', openMovesPanel);
 
 function addMoves(n){
-  G.over = false; G.out = false; G.moves += n; G.extra = (G.extra || 0) + n;
+  G.over = false; G.out = false; G.moves += n; G.extra = (G.extra || 0) + n; G.algRest = (G.algRest || 0) + n;
   if(G.moves > 5) G.warned5 = false;
   G.lastAction = Date.now();
   renderHUD(); saveActiveGame();

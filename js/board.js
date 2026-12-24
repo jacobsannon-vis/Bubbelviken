@@ -142,8 +142,10 @@ function startLevel(i, seed){
   (L.grid || []).forEach(row => { for(const ch of row){ if(ch >= '1' && ch <= '3') stoneTotal += +ch; else if(ch === 'n') netTotal++; else if(ch === 'a') algTotal++; } });
   goals.forEach(g => { g.left = g.sand ? sandTotal : g.stone ? stoneTotal : g.net ? netTotal : g.alg ? algTotal : g.n; });
   G = { uid: Date.now() + Math.random(), level:i, board: applyObstacles(makeBoard(types), L), types, moves: L.moves, goals, sand, score:0, busy:false, over:false, sel:null, combo:0, lastAction: Date.now(), hintShown:false, hits: new Set(), turn: 0, urchin: L.urchin || null };
+  G.sig = levelSig(i);
   let guard = 0;
   while((findRuns(G.board).length || !findHint(G.board)) && guard++ < 100) G.board = applyObstacles(makeBoard(types), L);
+  G.bonus = failBonus(i); G.moves += G.bonus; G.extra = G.bonus; // extra drag efter förluster ger inga extra stjärnor
   if(G.urchin) for(let k=0;k<G.urchin.max-1;k++) addUrchin();
   show('game');
   layoutBoard();
@@ -159,7 +161,7 @@ function showLevelStart(){
   const d = document.createElement('div'); d.id = 'lvlStart'; d.className = 'lvl-start';
   const goals = G.goals.map(g => '<div class="ls-goal">' + (goalIcon(g)) + '<b>' + g.left + '</b></div>').join('');
   const tier = levelTier(G.level);
-  d.innerHTML = '<div class="ls-card tier' + tier + '">' + (tier ? '<div class="ls-tier">' + TIER_NAMES[tier] + ' · ' + ['', '1,5×', '2×'][tier] + ' mynt</div>' : '') + '<div class="ls-title">Bana ' + (G.level+1) + '</div><div class="ls-goals">' + goals + '</div><div class="ls-moves">' + G.moves + ' drag</div></div>';
+  d.innerHTML = '<div class="ls-card tier' + tier + '">' + (tier ? '<div class="ls-tier">' + TIER_NAMES[tier] + ' · ' + ['', '1,5×', '2×'][tier] + ' mynt</div>' : '') + '<div class="ls-title">Bana ' + (G.level+1) + '</div><div class="ls-goals">' + goals + '</div><div class="ls-moves">' + G.moves + ' drag' + (G.bonus ? '<br><span class="ls-bonus">varav ' + G.bonus + ' extra, för att du kämpat</span>' : '') + '</div></div>';
   $('#game').appendChild(d);
   const hide = () => { if(!d.parentNode) return; d.classList.add('out'); setTimeout(() => d.remove(), 350); };
   document.addEventListener('pointerdown', hide, {once: true, capture: true});
@@ -174,7 +176,7 @@ function serializeGame(outOfMoves){
     goals: G.goals.map(g => ({...g})),
     sand: G.sand.map(r => r.slice()),
     board: G.board.map(row => row.map(p => p ? [p.t, p.sp || 0, p.t === STONE ? (p.hp||1) : (p.net ? 1 : 0), p.tick || 0] : null)),
-    turn: G.turn || 0, urchin: G.urchin || null,
+    turn: G.turn || 0, algIdle: G.algIdle || 0, algRest: G.algRest || 0, failed: !!G.failed, sig: G.sig, urchin: G.urchin || null,
     extra: G.extra || 0, bought: G.bought || 0, out: !!outOfMoves,
     at: Date.now()
   };
@@ -198,6 +200,19 @@ function validActive(a){
     return true;
   }catch(e){ return false; }
 }
+// Banan har fått nytt upplägg sedan den påbörjades: låt spelaren välja. Extra drag som man skaffat följer med.
+function levelSig(i){ const L = getLevel(i); return L.moves + '|' + (L.grid || []).join(''); }
+function askNewLayout(out){
+  const extra = G.extra || 0, i = G.level;
+  G.busy = true;
+  modal('<h2>Bana ' + (i+1) + ' är ändrad</h2><p>Banan har fått ett nytt upplägg sedan du började.</p>' + (extra ? '<p>Dina ' + extra + ' extra drag följer med.</p>' : '') +
+    '<div class="row"><button class="btn" data-m="close" id="newLayout">Spela nya banan</button><button class="btn gray small" data-m="close" id="oldLayout">Fortsätt på den gamla</button></div>');
+  $('#newLayout').addEventListener('click', () => setTimeout(() => {
+    startLevel(i); G.moves += extra; G.extra += extra; G.algRest = extra; renderHUD(); saveActiveGame();
+    const m = $('.ls-moves'); if(m && extra) m.textContent = G.moves + ' drag';
+  }, 60));
+  $('#oldLayout').addEventListener('click', () => setTimeout(() => { G.busy = false; G.sig = levelSig(i); if(out) loseLevel(); else saveActiveGame(); }, 60));
+}
 function resumeGame(a){
   if(!validActive(a)) { save.activeGame = null; return false; }
   rng = Math.random;
@@ -220,7 +235,9 @@ function resumeGame(a){
   renderHUD();
   if(!findHint(G.board)){ shuffleBoard(); renderAll(); }
   G.extra = Math.max(0, +a.extra || 0); G.bought = Math.max(0, +a.bought || 0);
+  G.algIdle = +a.algIdle || 0; G.algRest = +a.algRest || 0; G.failed = !!a.failed || !!a.out; G.sig = a.sig;
   if(goalsDone()) { checkEnd(); }
+  else if(a.level >= BALANCE_FROM && a.sig !== levelSig(a.level)) askNewLayout(!!a.out);
   else if(a.out) loseLevel();
   return true;
 }
