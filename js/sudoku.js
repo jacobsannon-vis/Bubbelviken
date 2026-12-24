@@ -171,12 +171,8 @@ function sdkRender(){
   if(!save.sudoku) sdkNew();
   const S = save.sudoku, D = sdkDims(S), geo = sdkGeo(D.n, D.br, D.bc), n = D.n;
   if(!S.notes) S.notes = new Array(n*n).fill(0);
-  const wrap = $('.sdk-wrap');
-  const avail = Math.min(wrap.clientWidth - 8, wrap.clientHeight - 4, n === 9 ? 460 : 380);
-  const size = Math.max(120, Math.floor(avail));
-  const grid = $('#sdkGrid'); grid.style.width = size + 'px'; grid.style.height = size + 'px';
+  const grid = $('#sdkGrid');
   grid.style.setProperty('--n', n); grid.style.setProperty('--br', D.br); grid.style.setProperty('--bc', D.bc);
-  grid.style.setProperty('--cell', (size / n) + 'px');
   grid.className = 'sdk-grid n' + n;
   grid.innerHTML = '';
   const selVal = sdkSel >= 0 ? S.grid[sdkSel] : 0;
@@ -208,6 +204,16 @@ function sdkRender(){
   $('#sdkInfo').innerHTML = '<div class="sdk-levels" role="group" aria-label="Svårighet">' + lv + '</div>' +
     '<div class="sdk-stat">' + (sdkForMoves ? '<b>Lös sudokut så får du +' + (L.moves || 5) + ' drag på bana ' + (G.level + 1) + '!</b><br>' : '') + '<span class="rule">Siffrorna 1–' + n + ' en gång i varje rad, kolumn och inramad ruta (' + D.br + ' rader × ' + D.bc + ' kolumner). ' + (L.credits > 1 && !sdkForMoves ? '<b>Ger ' + L.credits + ' köp!</b>' : '') +
     '<br></span>Lösta: <b>' + save.sudokuSolved + '</b>' + (sdkForMoves ? '' : ' · Olåsta köp: <b>' + save.sudokuCredits + '</b>') + (left ? ' · ' + left + ' kvar' : '') + '</div>';
+  sdkFit(n);
+}
+// Rutnätets storlek mäts sist, när texten ovanför och knapparna under har fått sin riktiga höjd.
+function sdkFit(n){
+  const wrap = $('.sdk-wrap'), grid = $('#sdkGrid');
+  grid.style.width = '0px'; grid.style.height = '0px';
+  const avail = Math.min(wrap.clientWidth - 8, wrap.clientHeight - 4, n === 9 ? 460 : 380);
+  const size = Math.max(120, Math.floor(avail));
+  grid.style.width = size + 'px'; grid.style.height = size + 'px';
+  grid.style.setProperty('--cell', (size / n) + 'px');
 }
 function sdkRenderPad(S, n){
   const pad = $('#sdkPad');
@@ -224,7 +230,7 @@ function sdkRenderPad(S, n){
   h += '<button type="button" data-n="0" class="erase" aria-label="Sudda" style="--span:' + (cols * 2 - (n + 1)) + '">Sudda</button>';
   pad.innerHTML = h;
 }
-function sdkMessage(txt, bad){ const m = $('#sdkMsg'); m.textContent = txt; m.style.color = bad ? '#ffe0e0' : '#fff9c4'; }
+function sdkMessage(txt, bad){ const m = $('#sdkMsg'); m.textContent = txt; m.style.color = bad ? '#ffe0e0' : '#fff9c4'; if(save.sudoku && $('#sudoku').classList.contains('active')) sdkFit(sdkDims(save.sudoku).n); }
 
 function sdkCheck(){
   const S = save.sudoku, D = sdkDims(S), geo = sdkGeo(D.n, D.br, D.bc);
