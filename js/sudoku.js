@@ -1,19 +1,24 @@
-/* Bubbelviken – Sudoku (6×6 och 9×9) som låser upp köp i butiken. */
+/* Bubbelviken – Sudoku (4×4, 6×6 och 9×9) som låser upp köp i butiken. */
 'use strict';
 
 /* ---------------- Sudoku som låser upp köp ---------------- */
-// Regel: varje löst sudoku låser upp köp i butiken (svåra ger två). Solfenan är gratis från start och räknas inte.
+// Regel: varje löst sudoku låser upp köp i butiken. Svårare nivåer ger fler köp och bonusmynt. Solfenan är gratis från start och räknas inte.
 const SDK_KEY_FIELDS = { sudokuCredits: 0, sudokuSolved: 0, purchases: 0, sudoku: null, sudokuLevel: 'medel', sudokuParked: null };
 function sdkEnsure(){ for(const k in SDK_KEY_FIELDS){ if(save[k] === undefined) save[k] = SDK_KEY_FIELDS[k]; } if(!SDK_LEVELS[save.sudokuLevel]) save.sudokuLevel = 'medel'; }
 
 // Svårighetsnivåer. "tech" är vilka lösningstekniker som räcker för att lösa det:
 // 1 = bara enkla steg (enda möjliga siffra i en ruta / enda plats i en rad, kolumn eller ruta)
 // 2 = kräver dessutom kandidat-tekniker (par och "pekande" siffror i en ruta)
+// credits = olåsta köp, coins = bonusmynt, moves = drag när sudokut löses från en bana, hint = pris i mynt för ett tips.
 const SDK_LEVELS = {
-  latt:  { name: 'Lätt',  n: 6, br: 2, bc: 3, tech: 1, credits: 1, moves: 5, label: 'Lätt 6×6' },
-  medel: { name: 'Medel', n: 9, br: 3, bc: 3, tech: 1, credits: 1, moves: 10, label: 'Medel 9×9' },
-  svar:  { name: 'Svår',  n: 9, br: 3, bc: 3, tech: 2, credits: 2, moves: 15, label: 'Svår 9×9' }
+  xlatt: { name: 'Lättast', n: 4, br: 2, bc: 2, tech: 1, credits: 1, coins: 0,   moves: 3,  hint: 10, label: 'Lättast 4×4' },
+  latt:  { name: 'Lätt',    n: 6, br: 2, bc: 3, tech: 1, credits: 1, coins: 20,  moves: 5,  hint: 15, label: 'Lätt 6×6' },
+  medel: { name: 'Medel',   n: 9, br: 3, bc: 3, tech: 1, credits: 2, coins: 60,  moves: 10, hint: 25, label: 'Medel 9×9' },
+  svar:  { name: 'Svår',    n: 9, br: 3, bc: 3, tech: 2, credits: 3, coins: 150, moves: 15, hint: 40, label: 'Svår 9×9' }
 };
+// Gamla sparade sudoku utan nivå var 4×4, som nu heter Lättast.
+function sdkLevelOf(S){ return SDK_LEVELS[S && S.level] || SDK_LEVELS.xlatt; }
+function sdkRewardText(L){ return (L.credits > 1 ? L.credits + ' köp' : 'ett köp') + (L.coins ? ' + ' + L.coins + ' mynt' : ''); }
 sdkEnsure();
 // v3.3.3 gjorde 6×6 med 3 rader × 2 kolumner en kort stund. Byt ut sådana mot vanliga 2 rader × 3 kolumner.
 function sdkDropOld6(S){ return S && S.n === 6 && S.br === 3 ? null : S; }
@@ -180,7 +185,7 @@ function sdkRender(){
   for(let i=0;i<n*n;i++){
     const d = document.createElement('div');
     const r = Math.floor(i/n), c = i%n;
-    d.className = 'sdk-cell' + (S.puzzle[i] ? ' given' : (S.grid[i] ? ' mine' : '')) + (c && c % D.bc === 0 ? ' bl' : '') + (r && r % D.br === 0 ? ' bt' : '') +
+    d.className = 'sdk-cell' + (S.hinted && S.hinted[i] ? ' hint' : S.puzzle[i] ? ' given' : (S.grid[i] ? ' mine' : '')) + (c && c % D.bc === 0 ? ' bl' : '') + (r && r % D.br === 0 ? ' bt' : '') +
       ((Math.floor(r / D.br) + Math.floor(c / D.bc)) % 2 ? ' alt' : ''); // varannan ruta skuggad så att indelningen syns
     if(i === sdkSel) d.classList.add('sel');
     else if(sdkSel >= 0){
@@ -199,10 +204,10 @@ function sdkRender(){
   }
   sdkRenderPad(S, n);
   const left = S.grid.filter(v => !v).length;
-  const L = SDK_LEVELS[S.level] || { name: '4×4', credits: 1 };
+  const L = sdkLevelOf(S);
   const lv = Object.keys(SDK_LEVELS).map(k => '<button type="button" class="sdk-lvl' + (k === (S.level || '') ? ' on' : '') + '" data-lvl="' + k + '">' + SDK_LEVELS[k].label + (sdkForMoves ? '<small>+' + SDK_LEVELS[k].moves + ' drag</small>' : '') + '</button>').join('');
   $('#sdkInfo').innerHTML = '<div class="sdk-levels" role="group" aria-label="Svårighet">' + lv + '</div>' +
-    '<div class="sdk-stat">' + (sdkForMoves ? '<b>Lös sudokut så får du +' + (L.moves || 5) + ' drag på bana ' + (G.level + 1) + '!</b><br>' : '') + '<span class="rule">Siffrorna 1–' + n + ' en gång i varje rad, kolumn och inramad ruta (' + D.br + ' rader × ' + D.bc + ' kolumner). ' + (L.credits > 1 && !sdkForMoves ? '<b>Ger ' + L.credits + ' köp!</b>' : '') +
+    '<div class="sdk-stat">' + (sdkForMoves ? '<b>Lös sudokut så får du +' + (L.moves || 5) + ' drag på bana ' + (G.level + 1) + '!</b><br>' : '') + '<span class="rule">Siffrorna 1–' + n + ' en gång i varje rad, kolumn och inramad ruta. ' + (!sdkForMoves ? '<b>Belöning: ' + sdkRewardText(L) + '.</b>' : '') +
     '<br></span>Lösta: <b>' + save.sudokuSolved + '</b>' + (sdkForMoves ? '' : ' · Olåsta köp: <b>' + save.sudokuCredits + '</b>') + (left ? ' · ' + left + ' kvar' : '') + '</div>';
   sdkFit(n);
 }
@@ -218,8 +223,9 @@ function sdkFit(n){
 function sdkRenderPad(S, n){
   const pad = $('#sdkPad');
   const counts = new Array(n+1).fill(0); S.grid.forEach(v => { if(v) counts[v]++; });
-  const cols = Math.ceil((n + 2) / 2);
-  const key = n + ':' + sdkNoteMode + ':' + counts.join(',');
+  const L = sdkLevelOf(S);
+  const cols = Math.ceil((n + 3) / 2), extra = cols * 2 - (n + 3), lspan = 1 + (3 - (n + 3) % 3) % 3;
+  const key = n + ':' + sdkNoteMode + ':' + counts.join(',') + ':' + L.hint;
   if(pad.dataset.key === key) return;
   pad.dataset.key = key;
   pad.className = 'sdk-pad n' + n;
@@ -227,7 +233,8 @@ function sdkRenderPad(S, n){
   let h = '';
   for(let v=1; v<=n; v++) h += '<button type="button" data-n="' + v + '"' + (counts[v] >= n ? ' class="done"' : '') + '>' + v + '</button>';
   h += '<button type="button" data-act="note" class="note' + (sdkNoteMode ? ' on' : '') + '" aria-pressed="' + sdkNoteMode + '">✏️<small>' + (sdkNoteMode ? 'Anteckna: på' : 'Anteckna') + '</small></button>';
-  h += '<button type="button" data-n="0" class="erase" aria-label="Sudda" style="--span:' + (cols * 2 - (n + 1)) + '">Sudda</button>';
+  h += '<button type="button" data-n="0" class="erase" aria-label="Sudda" style="--span:' + (1 + extra) + '">Sudda</button>';
+  h += '<button type="button" data-act="hint" class="hint" style="--lspan:' + lspan + '" aria-label="Tips för ' + L.hint + ' mynt">💡<small>Tips ' + L.hint + '<span class="coin sm"></span></small></button>';
   pad.innerHTML = h;
 }
 function sdkMessage(txt, bad){ const m = $('#sdkMsg'); m.textContent = txt; m.style.color = bad ? '#ffe0e0' : '#fff9c4'; if(save.sudoku && $('#sudoku').classList.contains('active')) sdkFit(sdkDims(save.sudoku).n); }
@@ -236,23 +243,48 @@ function sdkCheck(){
   const S = save.sudoku, D = sdkDims(S), geo = sdkGeo(D.n, D.br, D.bc);
   if(S.grid.some(v => !v)){ sdkMessage(''); return; }
   if(sdkConflicts(S, geo).size === 0){
-    const L = SDK_LEVELS[S.level] || { credits: 1 };
+    const L = sdkLevelOf(S);
     if(sdkForMoves && G){ save.sudokuSolved++; save.sudoku = null; sdkSel = -1; sudokuGaveMoves(L.moves || 5); return; }
-    save.sudokuSolved++; save.sudokuCredits += L.credits;
+    save.sudokuSolved++; save.sudokuCredits += L.credits; save.coins += L.coins || 0;
+    if(L.coins) updateCoins();
     sfx.win();
     save.sudoku = null; persist(); sdkSel = -1; sdkRender();
-    modal('<h2>Sudokut är löst!</h2><p>Du har låst upp <b>' + (L.credits > 1 ? L.credits + ' köp' : 'ett köp') + '</b> i butiken.</p><p>Olåsta köp: <b>' + save.sudokuCredits + '</b></p><div class="row"><button class="btn" data-m="sudokuShop">Till butiken</button><button class="btn blue" data-m="sudokuAgain">Lös ett till</button></div>');
+    modal('<h2>Sudokut är löst!</h2><p>Du har låst upp <b>' + (L.credits > 1 ? L.credits + ' köp' : 'ett köp') + '</b> i butiken' + (L.coins ? ' och fått <b>' + L.coins + ' mynt</b>' : '') + '.</p><p>Olåsta köp: <b>' + save.sudokuCredits + '</b></p><div class="row"><button class="btn" data-m="sudokuShop">Till butiken</button><button class="btn blue" data-m="sudokuAgain">Lös ett till</button></div>');
   } else {
     S.mistakes = (S.mistakes||0) + 1; persist();
     sfx.bad();
     sdkMessage('Alla rutor är ifyllda, men något är fel. De röda rutorna krockar.', true);
   }
 }
+// Tips mot mynt: fyller i rätt siffra i den valda rutan (om den är tom eller fel), annars i den tomma ruta som har minst möjligheter.
+function sdkHint(){
+  const S = save.sudoku; if(!S) return;
+  const D = sdkDims(S), geo = sdkGeo(D.n, D.br, D.bc), L = sdkLevelOf(S);
+  let i = sdkSel >= 0 && !S.puzzle[sdkSel] && S.grid[sdkSel] !== S.solution[sdkSel] ? sdkSel : -1;
+  if(i < 0){
+    // först en felaktig siffra, sedan den tomma ruta som är lättast att lista ut
+    i = S.grid.findIndex((v, k) => v && !S.puzzle[k] && v !== S.solution[k]);
+    if(i < 0){
+      let best = 99;
+      for(let k=0;k<S.grid.length;k++){ if(S.grid[k]) continue; const c = sdkBits(sdkCands(S.grid, k, geo)); if(c < best){ best = c; i = k; } }
+    }
+  }
+  if(i < 0) return;
+  if(save.coins < L.hint){ sfx.bad(); sdkMessage('Ett tips kostar ' + L.hint + ' mynt. Du har ' + save.coins + '.', true); return; }
+  save.coins -= L.hint; updateCoins();
+  const v = S.solution[i];
+  S.grid[i] = v; S.puzzle[i] = v; if(S.notes) S.notes[i] = 0;
+  S.hinted = S.hinted || {}; S.hinted[i] = 1;
+  for(const j of geo.peers[i]) if(S.notes) S.notes[j] &= ~(1 << v);
+  sdkSel = i; persist(); sfx.buy();
+  sdkRender(); sdkCheck();
+  if(save.sudoku === S) sdkMessage('Tips: ' + v + ' ska stå i den gröna rutan (−' + L.hint + ' mynt).', false);
+}
 function sdkEnter(v){
   if(!save.sudoku || sdkSel < 0) { sdkMessage('Tryck först på en ruta.', false); return; }
   const S = save.sudoku, D = sdkDims(S), geo = sdkGeo(D.n, D.br, D.bc);
   if(!S.notes) S.notes = new Array(D.n*D.n).fill(0);
-  if(S.puzzle[sdkSel]){ sdkMessage('Den rutan är given från början.', false); return; }
+  if(S.puzzle[sdkSel]){ sdkMessage(S.hinted && S.hinted[sdkSel] ? 'Den rutan fick du som tips.' : 'Den rutan är given från början.', false); return; }
   if(v === 0){ S.grid[sdkSel] = 0; S.notes[sdkSel] = 0; }
   else if(sdkNoteMode){
     if(S.grid[sdkSel]) return;
@@ -275,6 +307,7 @@ $('#sdkGrid').addEventListener('pointerdown', e => {
   sdkSel = +c.dataset.i; sdkRender();
 });
 function sdkPadPress(b){
+  if(b.dataset.act === 'hint'){ sdkHint(); return; }
   if(b.dataset.act === 'note'){ sdkNoteMode = !sdkNoteMode; sdkRender(); sdkMessage(sdkNoteMode ? 'Anteckningsläge: siffrorna skrivs som små anteckningar.' : '', false); return; }
   sdkEnter(+b.dataset.n);
 }

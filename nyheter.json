@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.9",
+    "nyheter": [
+      "Ny sudokunivå: Lättast 4×4, för den som vill börja enkelt.",
+      "Svårare sudoku ger större belöning: Medel ger 2 köp och 60 mynt, Svår ger 3 köp och 150 mynt.",
+      "Fastnat i sudokut? Tryck på 💡 Tips och betala några mynt för att få en siffra ifylld."
+    ]
+  },
+  {
     "version": "3.8.5",
     "nyheter": [
       "När spelet uppdateras ser du vad som är nytt."

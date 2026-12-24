@@ -132,7 +132,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .sdk-notes span{display:flex;align-items:center;justify-content:center}
 .sdk-notes span.hl{background:#ffe08a;border-radius:3px;color:#0b3550}
 .sdk-levels{display:flex;justify-content:center;gap:6px;margin:0 0 5px}
-.sdk-lvl{flex:1;max-width:120px;padding:6px 4px;border-radius:12px;background:rgba(255,255,255,.22);color:#fff;font-weight:800;font-size:13px;border:2px solid rgba(255,255,255,.35);touch-action:manipulation}
+.sdk-lvl{flex:1;min-width:0;max-width:120px;padding:6px 3px;border-radius:12px;background:rgba(255,255,255,.22);color:#fff;font-weight:800;font-size:13px;border:2px solid rgba(255,255,255,.35);touch-action:manipulation}
 .sdk-lvl.on{background:#fff;color:#0b3550;border-color:#ffe08a;box-shadow:0 2px 0 rgba(0,40,80,.3)}
 .sdk-stat{font-size:13.5px;font-weight:700}
 .sdk-cell.given{background:#cfe6f3;color:#0a3d60}
@@ -160,6 +160,10 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .sdk-pad button.note small{font-size:10px;font-weight:800}
 .sdk-pad button.note.on{background:linear-gradient(180deg,#ffe9a8,#f6c94a);box-shadow:0 4px 0 #b88a12}
 .sdk-pad button.done{opacity:.35}
+.sdk-pad button.hint{font-size:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;background:linear-gradient(180deg,#fff6c9,#ffe07a);box-shadow:0 4px 0 #c79a1c}
+.sdk-pad button.hint small{font-size:10px;font-weight:800;display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+.sdk-pad button.hint .coin.sm{width:11px;height:11px}
+.sdk-cell.hint{background:#c9f0cf;color:#1d7a35}
 .sdk-pad button{touch-action:manipulation}
 .sdk-cell{touch-action:manipulation}
 .sdk-pad button:active,.sdk-pad button.pressed{box-shadow:0 1px 0 #7fa9c4;background:linear-gradient(180deg,#e6f3fb,#bcdcef)}
@@ -257,7 +261,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   #sudoku .sdk-pad{grid-area:pad;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:4px}
   #sudoku .sdk-pad button{height:46px;font-size:24px}
   #sudoku .sdk-pad.n9 button{height:clamp(34px,9.5vh,46px)}
-  #sudoku .sdk-pad button.erase{grid-column:span 2;font-size:17px}
+  #sudoku .sdk-pad button.erase{grid-column:span 1;font-size:17px}
+  #sudoku .sdk-pad button.hint{grid-column:span var(--lspan,1)}
   #sudoku .sdk-pad button.note{font-size:16px}
   #sudoku .sdk-stat{font-size:12.5px}
   #sudoku .sdk-actions{grid-area:actions;flex-wrap:wrap}
@@ -571,6 +576,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .mv-end{display:flex;gap:8px;margin-top:10px}
 .mv-end .btn{flex:1 1 auto;width:auto;padding:6px 8px;font-size:14px;white-space:nowrap}
 .sdk-lvl small{display:block;font-size:11.5px;font-weight:800}
+.sdk-lvl{white-space:nowrap;font-size:12.5px;padding-left:2px;padding-right:2px}
+@media (max-width: 360px){ .sdk-lvl{white-space:normal;font-size:12px} }
 @media (orientation: portrait) and (max-width: 350px) {
   .modal p.mv-how{font-size:12px;line-height:1.25}
   .mv-opts{gap:7px;margin:6px 0 4px}
