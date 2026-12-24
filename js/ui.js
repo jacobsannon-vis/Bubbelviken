@@ -223,7 +223,7 @@ $('#btnShop').addEventListener('click', () => show('shop'));
 $('#btnAqPlay').addEventListener('click', () => startLevel(Math.min(save.unlocked, LEVEL_COUNT)-1));
 
 let toastTimer = null;
-function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200); }
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.remove('tip'); t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200); }
 
 // Hindra zoomgester och dubbeltryck-zoom på iPhone
 document.addEventListener('gesturestart', e => e.preventDefault());

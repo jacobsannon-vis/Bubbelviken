@@ -98,15 +98,37 @@ function endTurn(){
   spawnUrchins();
 }
 
-/* ---------------- Förklaringar första gången ---------------- */
+/* ---------------- Förklaringar ----------------
+   Visas första gången ett hinder dyker upp, och när som helst genom att trycka på målrutan. */
+// Liten rörlig bild, två rader med tre rutor. Varje ruta: [svg, klass], klasserna finns i css (dm-...).
+function demoPic(cells){
+  return '<div class="demo">' + cells.map(([svg, cls], i) => '<div class="dm-cell" style="left:' + (i % 3 * 33.33) + '%;top:' + (i < 3 ? 0 : 50) + '%"><div class="' + (cls || '') + '">' + svg + '</div></div>').join('') + '</div>';
+}
+const dmP = (t, cls, sp, tick) => [pieceSVG(t, sp || null, tick), cls];
+const dmNet = () => '<svg viewBox="0 0 100 100">' + netOverlay() + '</svg>';
+// id höjs (t.ex. chest → chest2) när texten ändrats så mycket att alla bör se den en gång till.
 const HAZARD_TIPS = [
-  {id:'stone', on: L => gridHas(L, '123'), title:'Stenblock', pic: () => stoneSVG(2) + stoneSVG(1), text:'Stenblock kan inte flyttas. Gör en matchning <b>bredvid</b> stenen för att spräcka den. Vissa stenar har flera lager.'},
-  {id:'net', on: L => gridHas(L, 'n'), title:'Fisknät', pic: () => netGoalSVG(), text:'En pjäs i ett nät sitter fast. Matcha pjäsen (eller spräng den) så går nätet sönder och pjäsen blir fri.'},
-  {id:'chest', on: L => gridHas(L, 'k'), title:'Skattkistor', pic: () => chestSVG(), text:'Få ner kistan till <b>botten</b> av brädet. Rensa pjäserna under den så faller den. Kistan kan inte sprängas.'},
-  {id:'algae', on: L => gridHas(L, 'a'), title:'Alger som växer', pic: () => algaeSVG(), text:'Matcha <b>bredvid</b> algerna för att ta bort dem. Gör du ett drag utan att röra någon alg <b>växer de en ruta till</b>.'},
-  {id:'urchin', on: L => !!L.urchin, title:'Sjöborrar', pic: () => pieceSVG(3, null, 5), text:'Siffran räknar ner för varje drag. Matcha pjäsen innan den når noll, annars sticks sjöborren och du <b>förlorar ' + URCHIN_COST + ' drag</b>.'},
-  {id:'iron', on: L => gridHas(L, '3'), title:'Järnbeslagna stenar', pic: () => stoneSVG(3), text:'De här stenarna har <b>tre lager</b>. Bomber och randiga pjäser hjälper till.'},
+  {id:'stone', goal:'stone', on: L => gridHas(L, '123'), is: isStone, title:'Stenblock', short:'Matcha bredvid stenen för att spräcka den',
+    pic: () => demoPic([dmP(2,'dm-go'), dmP(2,'dm-go'), dmP(2,'dm-go'), dmP(0), [stoneSVG(1),'dm-go2'], dmP(4)]),
+    text:'Stenblock kan inte flyttas. Gör en matchning <b>bredvid</b> stenen för att spräcka den. Vissa stenar har flera lager.'},
+  {id:'net', goal:'net', on: L => gridHas(L, 'n'), is: p => !!p.net, title:'Fisknät', short:'Matcha pjäsen i nätet så går nätet sönder',
+    pic: () => demoPic([dmP(1), dmP(4), dmP(0), dmP(3,'dm-go'), [pieceSVG(3, null) + '<div class="dm-over dm-go">' + dmNet() + '</div>'], dmP(3,'dm-go')]),
+    text:'En pjäs i ett nät sitter fast. Låt den vara med i en matchning (eller spräng den) så går nätet sönder och pjäsen blir fri.'},
+  {id:'chest2', goal:'chest', on: L => gridHas(L, 'k'), is: isChest, title:'Skattkistor', short:'Ta bort pjäserna under kistan så faller den',
+    pic: () => demoPic([dmP(0,'dm-fall'), [chestSVG(),'dm-chest'], dmP(4,'dm-fall'), dmP(1,'dm-go'), dmP(1,'dm-go'), dmP(1,'dm-go')]),
+    text:'Få ner kistan till <b>den understa rutan</b>, där den gula pilen pekar. Matcha bort pjäserna <b>under</b> kistan så faller den. Den kan inte sprängas. Nya kistor kommer uppifrån tills du har fått alla.'},
+  {id:'algae2', goal:'alg', on: L => gridHas(L, 'a'), is: isAlgae, title:'Alger som växer', short:'Matcha bredvid algen för att ta bort den',
+    pic: () => demoPic([dmP(3,'dm-go'), dmP(3,'dm-go'), dmP(3,'dm-go'), dmP(5), [algaeSVG(),'dm-go2'], dmP(2)]),
+    text:'Gör en matchning <b>precis bredvid</b> en alg för att ta bort den. Gör du ett drag utan att ta bort någon alg <b>växer de en ruta till</b>. Målet är att få bort alla.'},
+  {id:'urchin2', goal:'urchin', on: L => !!L.urchin, is: p => p.tick > 0, title:'Sjöborrar', short:'Matcha pjäsen innan siffran når noll',
+    pic: () => demoPic([dmP(1), dmP(2), dmP(5), dmP(0,'dm-go'), dmP(0,'dm-go',null,3), dmP(0,'dm-go')]),
+    text:'Sjöborren sitter på en vanlig pjäs. Matcha pjäsen med två likadana <b>innan siffran når noll</b>. Den räknar ner för varje drag, och hinner den till noll <b>förlorar du ' + URCHIN_COST + ' drag</b>.'},
+  {id:'iron', on: L => gridHas(L, '3'), is: p => isStone(p) && p.hp >= 3, title:'Järnbeslagna stenar', short:'Tre lager: matcha bredvid stenen tre gånger', pic: () => '<div class="tip-pic">' + stoneSVG(3) + '</div>', text:'De här stenarna har <b>tre lager</b>. Bomber och randiga pjäser hjälper till.'},
 ];
+const GOAL_HELP = {
+  sand: {title:'Sand', pic: () => '<div class="tip-pic">' + sandSVG() + '</div>', text:'Matcha pjäser som ligger <b>på sanden</b> så tvättas den bort. Mörk sand har två lager.'},
+  bit: {title:'Samla pjäser', text:'Matcha tre eller fler av pjäserna i målrutan. Bomber och randiga pjäser räknas också.'},
+};
 function gridHas(L, chars){ return (L.grid || []).some(row => [...row].some(ch => chars.indexOf(ch) >= 0)); }
 // Visar en ruta per nytt hinder på banan. Returnerar true om något visades.
 function levelIntro(L){
@@ -116,9 +138,45 @@ function levelIntro(L){
   const showTip = k => {
     const t = tips[k], more = k + 1 < tips.length;
     save.seenTips[t.id] = 1; persist();
-    modal('<h2>Nytt: ' + t.title + '</h2><div class="tip-pic">' + t.pic() + '</div><p>' + t.text + '</p><div class="row"><button class="btn" data-m="close">' + (more ? 'Nästa' : 'Uppfattat!') + '</button></div>');
+    modal('<h2>Nytt: ' + t.title + '</h2>' + t.pic() + '<p>' + t.text + '</p>' + (more ? '' : '<p class="help-note">Tryck på <b>Mål</b> om du vill läsa det här igen.</p>') + '<div class="row"><button class="btn" data-m="close">' + (more ? 'Nästa' : 'Uppfattat!') + '</button></div>');
     if(more) $('#modal [data-m="close"]').addEventListener('click', () => setTimeout(() => showTip(k + 1), 60));
   };
   showTip(0);
   return true;
+}
+// Hjälp för banan som spelas: ett stycke per mål och hinder som finns kvar.
+function showLevelHelp(){
+  if(!G || G.over) return;
+  if(G.hammerMode) setHammerMode(false);
+  const left = k => { const g = G.goals.find(g => g[k]); return g ? g.left : null; };
+  const row = (h, pic, n) => '<div class="help-row">' + pic + '<div><b class="help-t">' + h.title + (n != null ? ' <span>' + (n > 0 ? n + ' kvar' : 'klart ✓') + '</span>' : '') + '</b><p>' + h.text + '</p></div></div>';
+  let html = '';
+  HAZARD_TIPS.forEach(t => { if((t.goal && left(t.goal) != null) || cellsWhere(t.is).length) html += row(t, t.pic(), t.goal ? left(t.goal) : null); });
+  if(left('sand') != null) html += row(GOAL_HELP.sand, GOAL_HELP.sand.pic(), left('sand'));
+  const bits = G.goals.filter(g => g.bit != null);
+  if(bits.length) html += row(GOAL_HELP.bit, '<div class="tip-pic">' + bits.map(g => pieceSVG(g.bit, null)).join('') + '</div>');
+  $('#toast').classList.remove('show');
+  modal('<h2>Så klarar du banan</h2><div class="help-list">' + html + '</div><div class="row"><button class="btn" data-m="close">Spela vidare</button></div>');
+  $('#modal').scrollTop = 0;
+}
+$('#goalBox').addEventListener('click', showLevelHelp);
+// Tryck på ett hinder på brädet: kort tips, en gång per sort och bana
+function tapTip(p){
+  const t = HAZARD_TIPS.filter(t => t.is(p)).pop(); // järnstenar ligger sist och går före vanliga stenar
+  if(!t) return;
+  G.tapped = G.tapped || {};
+  if(G.tapped[t.id]) return;
+  G.tapped[t.id] = 1; toast(t.short); $('#toast').classList.add('tip');
+}
+// Gul pil i rutan dit varje skattkista ska
+function markChestGoals(){
+  $$('.chest-mark', boardEl).forEach(e => e.remove());
+  cellsWhere(isChest).forEach(([, c]) => {
+    let r = ROWS - 1; while(r > 0 && isHole(G.board[r][c])) r--;
+    if($('.chest-mark[data-c="' + c + '"]', boardEl)) return;
+    const d = document.createElement('div'); d.className = 'chest-mark'; d.dataset.c = c;
+    Object.assign(d.style, {left: c*cell + 'px', top: r*cell + 'px', width: cell + 'px', height: cell + 'px'});
+    d.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M14 4 H26 V18 H35 L20 35 L5 18 H14 Z" fill="#ffd84a" stroke="#7a4a00" stroke-width="3" stroke-linejoin="round"/></svg>';
+    boardEl.appendChild(d);
+  });
 }
