@@ -2,14 +2,14 @@
 'use strict';
 
 /* ---------------- Sudoku som låser upp köp ---------------- */
-// Regel: varje löst sudoku låser upp köp i butiken. Svårare nivåer ger fler köp och bonusmynt. Solfenan är gratis från start och räknas inte.
+// Regel: varje löst sudoku ger rabattköp (halva priset) i butiken. Svårare nivåer ger fler rabattköp och bonusmynt. Solfenan är gratis från start och räknas inte.
 const SDK_KEY_FIELDS = { sudokuCredits: 0, sudokuSolved: 0, purchases: 0, sudoku: null, sudokuLevel: 'medel', sudokuParked: null };
 function sdkEnsure(){ for(const k in SDK_KEY_FIELDS){ if(save[k] === undefined) save[k] = SDK_KEY_FIELDS[k]; } if(!SDK_LEVELS[save.sudokuLevel]) save.sudokuLevel = 'medel'; }
 
 // Svårighetsnivåer. "tech" är vilka lösningstekniker som räcker för att lösa det:
 // 1 = bara enkla steg (enda möjliga siffra i en ruta / enda plats i en rad, kolumn eller ruta)
 // 2 = kräver dessutom kandidat-tekniker (par och "pekande" siffror i en ruta)
-// credits = olåsta köp, coins = bonusmynt, moves = drag när sudokut löses från en bana, hint = pris i mynt för ett tips.
+// credits = rabattköp (halva priset i butiken), coins = bonusmynt, moves = drag när sudokut löses från en bana, hint = pris i mynt för ett tips.
 const SDK_LEVELS = {
   xlatt: { name: 'Lättast', n: 4, br: 2, bc: 2, tech: 1, credits: 1, coins: 0,   moves: 3,  hint: 10, label: 'Lättast 4×4' },
   latt:  { name: 'Lätt',    n: 6, br: 2, bc: 3, tech: 1, credits: 1, coins: 20,  moves: 5,  hint: 15, label: 'Lätt 6×6' },
@@ -18,7 +18,7 @@ const SDK_LEVELS = {
 };
 // Gamla sparade sudoku utan nivå var 4×4, som nu heter Lättast.
 function sdkLevelOf(S){ return SDK_LEVELS[S && S.level] || SDK_LEVELS.xlatt; }
-function sdkRewardText(L){ return (L.credits > 1 ? L.credits + ' köp' : 'ett köp') + (L.coins ? ' + ' + L.coins + ' mynt' : ''); }
+function sdkRewardText(L){ return (L.credits > 1 ? L.credits + ' rabattköp' : 'ett rabattköp') + (L.coins ? ' + ' + L.coins + ' mynt' : ''); }
 sdkEnsure();
 // v3.3.3 gjorde 6×6 med 3 rader × 2 kolumner en kort stund. Byt ut sådana mot vanliga 2 rader × 3 kolumner.
 function sdkDropOld6(S){ return S && S.n === 6 && S.br === 3 ? null : S; }
@@ -208,7 +208,7 @@ function sdkRender(){
   const lv = Object.keys(SDK_LEVELS).map(k => '<button type="button" class="sdk-lvl' + (k === (S.level || '') ? ' on' : '') + '" data-lvl="' + k + '">' + SDK_LEVELS[k].label + (sdkForMoves ? '<small>+' + SDK_LEVELS[k].moves + ' drag</small>' : '') + '</button>').join('');
   $('#sdkInfo').innerHTML = '<div class="sdk-levels" role="group" aria-label="Svårighet">' + lv + '</div>' +
     '<div class="sdk-stat">' + (sdkForMoves ? '<b>Lös sudokut så får du +' + (L.moves || 5) + ' drag på bana ' + (G.level + 1) + '!</b><br>' : '') + '<span class="rule">Siffrorna 1–' + n + ' en gång i varje rad, kolumn och inramad ruta. ' + (!sdkForMoves ? '<b>Belöning: ' + sdkRewardText(L) + '.</b>' : '') +
-    '<br></span>Lösta: <b>' + save.sudokuSolved + '</b>' + (sdkForMoves ? '' : ' · Olåsta köp: <b>' + save.sudokuCredits + '</b>') + (left ? ' · ' + left + ' kvar' : '') + '</div>';
+    '<br></span>Lösta: <b>' + save.sudokuSolved + '</b>' + (sdkForMoves ? '' : ' · Rabattköp: <b>' + save.sudokuCredits + '</b>') + (left ? ' · ' + left + ' kvar' : '') + '</div>';
   sdkFit(n);
 }
 // Rutnätets storlek mäts sist, när texten ovanför och knapparna under har fått sin riktiga höjd.
@@ -249,7 +249,7 @@ function sdkCheck(){
     if(L.coins) updateCoins();
     sfx.win();
     save.sudoku = null; persist(); sdkSel = -1; sdkRender();
-    modal('<h2>Sudokut är löst!</h2><p>Du har låst upp <b>' + (L.credits > 1 ? L.credits + ' köp' : 'ett köp') + '</b> i butiken' + (L.coins ? ' och fått <b>' + L.coins + ' mynt</b>' : '') + '.</p><p>Olåsta köp: <b>' + save.sudokuCredits + '</b></p><div class="row"><button class="btn" data-m="sudokuShop">Till butiken</button><button class="btn blue" data-m="sudokuAgain">Lös ett till</button></div>');
+    modal('<h2>Sudokut är löst!</h2><p>Du har fått <b>' + sdkRewardText({credits: L.credits}) + '</b> till halva priset i butiken' + (L.coins ? ' och <b>' + L.coins + ' mynt</b>' : '') + '.</p><p>Rabattköp: <b>' + save.sudokuCredits + '</b></p><div class="row"><button class="btn" data-m="sudokuShop">Till butiken</button><button class="btn blue" data-m="sudokuAgain">Lös ett till</button></div>');
   } else {
     S.mistakes = (S.mistakes||0) + 1; persist();
     sfx.bad();
