@@ -1,9 +1,9 @@
 /* Bubbelviken – offline-cache. Rör aldrig localStorage eller IndexedDB. */
 // Höj versionen här samtidigt som APP_VERSION i js/pwa.js, annars får spelarna inte uppdateringen.
-const CACHE_NAME = 'bubbelviken-v3.8.4';
+const CACHE_NAME = 'bubbelviken-v3.8.5';
 // Allt spelet behöver för att fungera offline (flygplansläge). Lägg till nya filer här.
 const PRECACHE = [
-  './', './index.html', './manifest.webmanifest',
+  './', './index.html', './manifest.webmanifest', './nyheter.json',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './css/bubbelviken.css',
   './js/util.js', './js/audio.js', './js/save.js', './js/pieces.js', './js/balans.js', './js/levels.js',

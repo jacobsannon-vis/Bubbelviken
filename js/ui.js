@@ -11,7 +11,7 @@ function show(name){
   if(name !== 'akvarium' && typeof aqEdit !== 'undefined' && aqEdit) setAqEdit(false);
   if(name === 'akvarium'){ startAq(); showAqTip(); renderClam(); } else stopAq();
   if(name === 'game') gameBgStart(); else gameBgStop();
-  if(name === 'home') setTimeout(() => { if(current === 'home') checkDailyGift(); }, 500);
+  if(name === 'home') setTimeout(homePopups, 500);
   if(name === 'home') renderHome();
   if(name === 'levels') renderLevels();
   if(name === 'topplista') lbOpen();

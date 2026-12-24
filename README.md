@@ -15,7 +15,8 @@ Ett eget match-3-spel med akvarium. Webbapp (PWA) som läggs till på hemskärme
 ## Ny version
 
 1. Höj `APP_VERSION` i `js/pwa.js` och `CACHE_NAME` i `sw.js` till samma version.
-2. Lägger du till en ny fil: lägg in den i `PRECACHE` i `sw.js`, annars fungerar den inte offline.
+2. Finns det något nytt som spelaren märker: lägg till det överst i `nyheter.json`, med samma versionsnummer (utan v) och en kort mening per nyhet. Det visas i rutan "Ny version finns" före uppdateringen. Rena buggfixar behöver ingen rad.
+3. Lägger du till en ny fil: lägg in den i `PRECACHE` i `sw.js`, annars fungerar den inte offline.
 
 ## Banornas svårighet
 
