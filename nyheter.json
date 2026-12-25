@@ -1,8 +1,14 @@
 [
   {
-    "version": "3.9.6",
+    "version": "3.10.1",
     "nyheter": [
       "När du klarat en bana kan du gå direkt till topplistan och ladda upp ditt resultat."
+    ]
+  },
+  {
+    "version": "3.10",
+    "nyheter": [
+      "Har du en idé eller stör dig på något? Tryck på 💡 Tyck till på startsidan. De bästa förslagen hamnar i spelet."
     ]
   },
   {

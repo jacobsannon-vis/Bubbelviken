@@ -2,7 +2,7 @@
 'use strict';
 
 /* ---------------- PWA: offline, installera, uppdateringar, framstegsfil ---------------- */
-const APP_VERSION = 'v3.9.6';
+const APP_VERSION = 'v3.10.1';
 // Spelets adress (GitHub Pages). Visas och kan delas under Inställningar.
 const GAME_URL = 'https://jacobsannon-vis.github.io/Bubbelviken/';
 const CACHE_NAME = 'bubbelviken-' + APP_VERSION; // måste vara samma som CACHE_NAME i sw.js
@@ -108,15 +108,16 @@ async function checkNews(){
   if(current !== 'home' || $('#modalBg').classList.contains('show')) return false;
   setNewsSeen(APP_VERSION);
   if(!news.length) return false;
-  modal('<h2>Nyheter</h2><ul class="news-list">' + newsItemsHTML(news) + '</ul><div class="row"><button class="btn" data-m="close" id="newsOk">Okej</button></div>');
+  modal('<h2>Nyheter</h2><ul class="news-list">' + newsItemsHTML(news) + '</ul><div class="row"><button class="btn" data-m="close" id="newsOk">Okej</button><button class="btn blue" data-m="feedback">💡 Tyck till om spelet</button></div>');
   $('#newsOk').addEventListener('click', () => setTimeout(homePopups, 300));
   return true;
 }
-// Rutor som får dyka upp på startsidan, en i taget: först nyheter, sedan dagens gåva.
+// Rutor som får dyka upp på startsidan, en i taget: först nyheter, sedan dagens gåva, sist en inbjudan att tycka till.
 async function homePopups(){
   if(current !== 'home') return;
   if(await checkNews()) return;
   if(current === 'home') checkDailyGift();
+  fbInvite(); // gör inget om gåvan redan visas
 }
 
 /* Uppdateringar */

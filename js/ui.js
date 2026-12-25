@@ -127,6 +127,7 @@ $('#modal').addEventListener('click', e => {
   else if(m === 'close'){}
   else if(m === 'fileSave'){ exportProgressFile(); }
   else if(m === 'fileLoad'){ const fi = $('#progressFile'); if(fi){ fi.value = ''; fi.click(); } }
+  else if(m === 'feedback'){ fbOpen(); }
   else if(m === 'install'){ openInstallGuide(); }
 });
 function encodeSave(){
