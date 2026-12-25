@@ -117,10 +117,10 @@ $('#modal').addEventListener('click', e => {
   else if(m === 'plus5'){ usePlus5(); }
   else if(m === 'buyMoves'){ buyMoves(); }
   else if(m === 'sudokuMoves'){ openSudokuForMoves(); }
-  else if(m === 'sound'){ save.sound = !save.sound; persist(); if(save.sound) startMusic(); else stopMusic(); openSettings(); }
-  else if(m === 'music'){ save.music = save.music === false; persist(); if(musicOn()) startMusic(); else stopMusic(); openSettings(); }
+  else if(m === 'sound'){ setSound(!save.sound); openSettings(); }
+  else if(m === 'music'){ save.music = save.music === false; persist(); syncSound(); startMusic(); openSettings(); }
   else if(m === 'reset'){ modal('<h2>Börja om?</h2><p>Alla mynt, banor, fiskar och dekorationer tas bort.</p><div class="row"><button class="btn" style="background:linear-gradient(180deg,#ff8a80,#e0463a);box-shadow:0 4px 0 #9c241b" data-m="reset2">Ja, börja om</button><button class="btn gray" data-m="close">Avbryt</button></div>'); }
-  else if(m === 'reset2'){ save = defaults(); persist(); updateCoins(); syncSwimmers(); show('home'); toast('Spelet är återställt'); }
+  else if(m === 'reset2'){ save = defaults(); persist(); updateCoins(); syncSound(); syncSwimmers(); show('home'); toast('Spelet är återställt'); }
   else if(m === 'sudokuShop'){ show('shop'); }
   else if(m === 'sudokuAgain'){ sdkNew(); show('sudoku'); sdkRender(); sdkMessage('', false); }
   else if(m === 'close'){}
@@ -158,7 +158,7 @@ function doImport(){
   const el = $('#importBox'); if(!el) return;
   try{
     const o = decodeSave(el.value);
-    save = normalizeSave(o); persist(); updateCoins();
+    save = normalizeSave(o); persist(); updateCoins(); syncSound();
     swimmers.length = 0;
     closeModal();
     if(save.activeGame && resumeGame(save.activeGame)) toast('Framstegen är laddade. Fortsätter på bana ' + (save.activeGame.level+1));
@@ -200,6 +200,7 @@ function openSettings(){
   });
 }
 $$('[data-settings]').forEach(b => b.addEventListener('click', openSettings));
+$$('[data-sound]').forEach(b => b.addEventListener('click', () => { setSound(!save.sound); toast(save.sound ? 'Ljudet är på' : 'Ljudet är av'); }));
 /* Tillbaka-/navigeringsknappar: reagera direkt på pointerup (iOS kan hoppa över click om fingret glider lite), click bara för tangentbord */
 let navLastPointer = 0;
 $$('[data-go]').forEach(b => {

@@ -18,7 +18,7 @@ document.addEventListener('visibilitychange', () => { if(document.visibilityStat
 // Säkerhetsnät: om spelet ser ut att ha fastnat i "upptaget" i över 8 s, släpp det.
 setInterval(() => { try{ if(G && G.busy && Date.now() - G.lastAction > 8000){ G.busy = false; repairBoard(); renderHUD(); } }catch(e){} }, 2000);
 
-updateCoins();
+updateCoins(); syncSound();
 function boot(){
   if(save.activeGame && validActive(save.activeGame)){
     const lv = save.activeGame.level + 1;
@@ -36,7 +36,7 @@ idbOpen().then(async db => {
   if(o && (o.savedAt||0) > (save.savedAt||0)){
     save = normalizeSave(o);
     try{ localStorage.setItem(KEY, JSON.stringify(save)); }catch(e){}
-    updateCoins();
+    updateCoins(); syncSound();
     if(current === 'home' && save.activeGame && validActive(save.activeGame)){ const lv = save.activeGame.level+1; if(resumeGame(save.activeGame) && !G.busy) toast('Fortsätter på bana ' + lv); }
     else if(current === 'home') renderHome();
   } else persist();

@@ -3,7 +3,7 @@
 
 /* ---------------- Ljud (skapas i koden) ---------------- */
 let soundUntil = 0;
-let actx = null, sfxBus = null, musicBus = null;
+let actx = null, sfxBus = null, musicBus = null, masterBus = null;
 function audio(){
   try{
     if(!actx){
@@ -19,7 +19,8 @@ function buildBuses(a){
   try{
     const comp = a.createDynamicsCompressor();
     comp.threshold.value = -18; comp.ratio.value = 4;
-    comp.connect(a.destination);
+    masterBus = a.createGain(); masterBus.gain.value = save.sound ? 1 : 0;
+    comp.connect(masterBus); masterBus.connect(a.destination);
     const dry = a.createGain(); dry.gain.value = 1; dry.connect(comp);
     const delay = a.createDelay(1); delay.delayTime.value = 0.19;
     const fb = a.createGain(); fb.gain.value = 0.28;
@@ -27,8 +28,8 @@ function buildBuses(a){
     const wet = a.createGain(); wet.gain.value = 0.22;
     delay.connect(lp); lp.connect(fb); fb.connect(delay); lp.connect(wet); wet.connect(comp);
     sfxBus = a.createGain(); sfxBus.connect(dry); sfxBus.connect(delay);
-    musicBus = a.createGain(); musicBus.gain.value = 0.55; musicBus.connect(dry); musicBus.connect(delay);
-  }catch(e){ sfxBus = musicBus = null; }
+    musicBus = a.createGain(); musicBus.gain.value = musicOn() ? MUSIC_VOL : 0; musicBus.connect(dry); musicBus.connect(delay);
+  }catch(e){ sfxBus = musicBus = masterBus = null; }
 }
 function tone(freq, dur, type='sine', vol=0.15, delay=0, slide=0, bus){
   if(!save.sound && bus !== 'music') return; const a = audio(); if(!a) return;
@@ -74,6 +75,7 @@ const MUSIC_CHORDS = [
   [87.31, 130.81, 174.61, 220.00],
   [98.00, 146.83, 196.00, 246.94],
 ];
+const MUSIC_VOL = 0.55;
 let musicTimer = null, musicStep = 0, musicNext = 0;
 function musicOn(){ return save.sound && save.music !== false; }
 function startMusic(){
@@ -113,6 +115,24 @@ function pad(f, dur, delay){
       o.connect(lp); lp.connect(g); g.connect(musicBus); o.start(t); o.stop(t + dur + 0.05);
     });
   }catch(e){}
+}
+// Ljud av/på. Toner som redan är inlagda tystas direkt via bussarna, annars klingar musikmattan i flera sekunder.
+function syncSound(){
+  if(actx){
+    const t = actx.currentTime;
+    if(masterBus) masterBus.gain.setTargetAtTime(save.sound ? 1 : 0, t, 0.02);
+    if(musicBus) musicBus.gain.setTargetAtTime(musicOn() ? MUSIC_VOL : 0, t, 0.02);
+  }
+  if(!musicOn()) stopMusic();
+  $$('[data-sound]').forEach(b => {
+    b.textContent = save.sound ? '🔊' : '🔇';
+    b.classList.toggle('off', !save.sound);
+    b.setAttribute('aria-label', save.sound ? 'Stäng av ljudet' : 'Sätt på ljudet');
+  });
+}
+function setSound(on){
+  save.sound = on; persist(); syncSound();
+  if(on){ startMusic(); sfx.blub(); }
 }
 // Musiken får bara starta efter en användarberöring (krav i Safari)
 document.addEventListener('pointerdown', () => { if(musicOn()) startMusic(); }, {passive:true});
