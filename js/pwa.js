@@ -2,7 +2,7 @@
 'use strict';
 
 /* ---------------- PWA: offline, installera, uppdateringar, framstegsfil ---------------- */
-const APP_VERSION = 'v3.9.4';
+const APP_VERSION = 'v3.9.5';
 // Spelets adress (GitHub Pages). Visas och kan delas under Inställningar.
 const GAME_URL = 'https://jacobsannon-vis.github.io/Bubbelviken/';
 const CACHE_NAME = 'bubbelviken-' + APP_VERSION; // måste vara samma som CACHE_NAME i sw.js
@@ -263,7 +263,7 @@ async function importProgressText(text){
   await idbPutAwait(json);
   G = null;
   try{ swimmers.length = 0; syncSwimmers(); }catch(e){}
-  updateCoins();
+  updateCoins(); syncSound();
   closeModal();
   if(save.activeGame && validActive(save.activeGame)){
     const lv = save.activeGame.level + 1;
