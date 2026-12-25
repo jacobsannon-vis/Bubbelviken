@@ -9,10 +9,11 @@ function sdkEnsure(){ for(const k in SDK_KEY_FIELDS){ if(save[k] === undefined) 
 // Svårighetsnivåer. "tech" är vilka lösningstekniker som räcker för att lösa det:
 // 1 = bara enkla steg (enda möjliga siffra i en ruta / enda plats i en rad, kolumn eller ruta)
 // 2 = kräver dessutom kandidat-tekniker (par och "pekande" siffror i en ruta)
+// givens = minst så många ifyllda rutor från start (fler ledtrådar = lättare).
 // credits = rabattköp (halva priset i butiken), coins = bonusmynt, moves = drag när sudokut löses från en bana, hint = pris i mynt för ett tips.
 const SDK_LEVELS = {
   xlatt: { name: 'Lättast', n: 4, br: 2, bc: 2, tech: 1, credits: 1, coins: 0,   moves: 3,  hint: 10, label: 'Lättast 4×4' },
-  latt:  { name: 'Lätt',    n: 6, br: 2, bc: 3, tech: 1, credits: 1, coins: 20,  moves: 5,  hint: 15, label: 'Lätt 6×6' },
+  latt:  { name: 'Lätt',    n: 6, br: 2, bc: 3, tech: 1, credits: 1, coins: 20,  moves: 5,  hint: 15, givens: 16, label: 'Lätt 6×6' },
   medel: { name: 'Medel',   n: 9, br: 3, bc: 3, tech: 1, credits: 2, coins: 60,  moves: 10, hint: 25, label: 'Medel 9×9' },
   svar:  { name: 'Svår',    n: 9, br: 3, bc: 3, tech: 2, credits: 3, coins: 150, moves: 15, hint: 40, label: 'Svår 9×9' }
 };
@@ -144,11 +145,13 @@ function sdkMake(L){
   for(let attempt=0; attempt<40; attempt++){
     const sol = new Array(N).fill(0); sdkFill(sol, geo);
     const puzzle = sol.slice();
+    let clues = N;
     for(const i of sdkShuffle([...Array(N).keys()])){
+      if(L.givens && clues <= L.givens) break;
       const old = puzzle[i]; puzzle[i] = 0;
       if(sdkCount(puzzle.slice(), 2, geo) !== 1){ puzzle[i] = old; continue; }
       const gr = sdkGrade(puzzle, geo);
-      if(!gr || gr > L.tech) puzzle[i] = old;
+      if(!gr || gr > L.tech) puzzle[i] = old; else clues--;
     }
     const grade = sdkGrade(puzzle, geo);
     if(grade === L.tech) return { puzzle, solution: sol };
