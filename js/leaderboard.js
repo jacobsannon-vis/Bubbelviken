@@ -189,6 +189,15 @@ function lbRender(){
   });
   $('#lbAge').textContent = (aqTab ? 'Varje fisk och dekoration ger poäng. Dyrare ger mer, och varje ny sort ger 50 extra. ' : '') + (rowsAt && rows.length ? 'Listan hämtades ' + new Date(rowsAt).toLocaleString('sv-SE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
 }
+// Inbjudan i vinstrutan. Visas bara när det finns något nytt att ladda upp och telefonen har internet.
+function lbInvite(){
+  if(!lbEnabled() || !navigator.onLine) return '';
+  const m = lbMine(), s = lb.sent;
+  if(s && m.level <= s.level && m.stars <= s.stars) return '';
+  return '<button type="button" class="lb-invite" data-m="topplista"><span aria-hidden="true">🏆</span><span>' +
+    (s ? 'Du har kommit längre!' : 'Visa hur långt du kommit!') +
+    '<small>' + (s ? 'Uppdatera på topplistan' : 'Ladda upp på topplistan') + '</small></span></button>';
+}
 function lbOpen(){
   $('#lbName').value = lb.name || '';
   lbStatus = '';

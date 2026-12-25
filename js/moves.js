@@ -502,7 +502,7 @@ function winLevel(movesLeft){
     '<div class="row">' +
     (last ? '' : '<button class="btn" data-m="next">Nästa bana</button>') +
     '<button class="btn blue" data-m="aq">Till akvariet</button>' +
-    '<button class="btn gray small" data-m="levels">Alla banor</button></div>');
+    '<button class="btn gray small" data-m="levels">Alla banor</button>' + lbInvite() + '</div>');
   const rw = $('#modal .reward'); if(rw) flyCoins(rw, reward);
 }
 function loseLevel(){
