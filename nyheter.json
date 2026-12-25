@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.9.6",
+    "nyheter": [
+      "När du klarat en bana kan du gå direkt till topplistan och ladda upp ditt resultat."
+    ]
+  },
+  {
     "version": "3.9.5",
     "nyheter": [
       "Ny ljudknapp 🔊 på startsidan och på banorna: ett tryck stänger av eller sätter på både musik och effekter."

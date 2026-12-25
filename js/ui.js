@@ -107,6 +107,7 @@ $('#modal').addEventListener('click', e => {
   if(m === 'next') startLevel(Math.min(G.level+1, LEVEL_COUNT-1));
   else if(m === 'retry') startLevel(G.level);
   else if(m === 'aq' || m === 'levels'){ if(G && G.out) clearActiveGame(); show(m === 'aq' ? 'akvarium' : 'levels'); }
+  else if(m === 'topplista'){ lbTab = 'level'; show('topplista'); }
   else if(m === 'quit'){ if(G) G.over = true; clearActiveGame(); show('levels'); }
   else if(m === 'export'){ openExport(); }
   else if(m === 'import'){ doImport(); }
