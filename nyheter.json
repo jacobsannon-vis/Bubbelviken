@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.10",
+    "nyheter": [
+      "Har du en idé eller stör dig på något? Tryck på 💡 Tyck till på startsidan. De bästa förslagen hamnar i spelet."
+    ]
+  },
+  {
     "version": "3.9.5",
     "nyheter": [
       "Ny ljudknapp 🔊 på startsidan och på banorna: ett tryck stänger av eller sätter på både musik och effekter."

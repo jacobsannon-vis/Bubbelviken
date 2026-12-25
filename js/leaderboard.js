@@ -60,7 +60,14 @@ function lbPost(path, body, token){
   return lbFetch('https://firestore.googleapis.com/v1/' + lbDocs() + path + '?key=' + LB_CONFIG.apiKey, { method: 'POST', headers, body: JSON.stringify(body) });
 }
 // Anonym inloggning: ger enheten ett eget id, så att bara den kan ändra eller ta bort sin rad.
-async function lbSignIn(mayCreate){
+// Topplistan och Tyck till delar konto. Bara en inloggning åt gången, annars kan två konton skapas samtidigt.
+let lbSigning = Promise.resolve();
+function lbSignIn(mayCreate){
+  const job = lbSigning.catch(() => {}).then(() => lbDoSignIn(mayCreate));
+  lbSigning = job.catch(() => {});
+  return job;
+}
+async function lbDoSignIn(mayCreate){
   if(lbToken && lbToken.until > Date.now()) return lbToken.value;
   if(lb.refreshToken){
     try{
