@@ -690,3 +690,33 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   #btnTop .tx{font-size:14px}
   #btnTop small{font-size:11px}
 }
+
+/* v3.10: Tyck till */
+.fb-pill{display:block;margin:0 auto 8px;min-height:44px;padding:8px 18px;border:2px solid rgba(255,255,255,.75);border-radius:22px;background:rgba(0,40,80,.35);color:#fff;font:inherit;font-size:15px;font-weight:700;touch-action:manipulation}
+.fb-pill[hidden]{display:none}
+.fb-pill b{color:#ffe27a;font-weight:900}
+.fb-pill:active{transform:translateY(2px)}
+.fb-kinds{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px 0}
+.fb-kind{min-height:44px;padding:4px 11px;border:2px solid #9cc6e0;border-radius:22px;background:#fff;color:var(--ink);font:inherit;font-size:14px;font-weight:800;touch-action:manipulation}
+.fb-kind.on{background:#1e86d8;border-color:#1e86d8;color:#fff}
+.modal .fb-text{display:block;width:100%;height:120px!important;padding:10px 12px;border:2px solid #9cc6e0;border-radius:14px;background:#fff;color:var(--ink);font:inherit;font-size:17px;line-height:1.35;resize:none;-webkit-user-select:text;user-select:text}
+.modal .fb-note{font-size:12.5px;line-height:1.3;opacity:.8}
+.fb-fish .logo-fish{width:96px;height:70px}
+#app.install-pill #home .home-stats{margin-bottom:8px}
+#app.install-pill #home .fb-pill{margin-bottom:56px}
+@media (orientation: portrait) and (max-height: 620px) {
+  #app.install-pill #home .subtitle{display:none}
+  #app.install-pill #home .home-actions{gap:9px;margin-bottom:12px}
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #home .home-stats{margin-bottom:6px}
+  .fb-pill,#app.install-pill #home .fb-pill{margin-bottom:0}
+  #app.land-home #installPill{right:auto;left:calc(env(safe-area-inset-left) + 10px)}
+  .modal .fb-text{height:84px!important}
+  .fb-kind{min-height:38px}
+  .fb-fish .logo-fish{width:64px;height:46px}
+}
+@media (orientation: landscape) and (max-height: 350px) {
+  #app.install-pill #home .subtitle{display:none}
+  .modal .fb-text{height:62px!important}
+}
