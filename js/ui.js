@@ -9,7 +9,7 @@ function show(name){
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === name));
   try{ ['home','levels','game','akvarium','shop','sudoku','topplista'].forEach(n => $('#app').classList.toggle('land-' + n, n === name)); }catch(e){}
   if(name !== 'akvarium' && typeof aqEdit !== 'undefined' && aqEdit) setAqEdit(false);
-  if(name === 'akvarium'){ startAq(); showAqTip(); renderClam(); } else stopAq();
+  if(name === 'akvarium'){ startAq(); showAqTip(); renderClam(); setTimeout(aqIntro, 500); } else stopAq();
   if(name === 'game') gameBgStart(); else gameBgStop();
   if(name === 'home') setTimeout(homePopups, 500);
   if(name === 'home') renderHome();

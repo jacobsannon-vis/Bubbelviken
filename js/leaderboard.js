@@ -36,7 +36,7 @@ function lbMine(){
 // Akvariepoäng: 10 + en tiondel av priset för varje fisk och dekoration, plus 50 för varje olika sort. Variation lönar sig alltså.
 function lbTank(){
   let aq = 0, fish = 0, deco = 0;
-  const add = (it, n) => { n = clamp(Math.floor(+n || 0), 0, MAX_PER_KIND); if(n) aq += 50 + n * (10 + Math.round(it.price / 10)); return n; };
+  const add = (it, n) => { n = clamp(Math.floor(+n || 0), 0, maxOf(it)); if(n) aq += 50 + n * (10 + Math.round(it.price / 10)); return n; };
   FISH.forEach(f => { fish += add(f, save.fish[f.id]); });
   DECO.forEach(d => { deco += add(d, save.deco[d.id]); });
   return { aq, fish, deco };

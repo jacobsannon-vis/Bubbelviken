@@ -29,8 +29,10 @@ const DECO = [
   {id:'vulkan', name:'Bubbelvulkan', price:420, desc:'Puffar ut bubblor då och då.'},
   {id:'stjarnsten', name:'Stjärnklippan', price:300, desc:'En klippa där sjöstjärnor vilar.'},
   {id:'fyr', name:'Undervattensfyr', price:560, desc:'En liten fyr med roterande ljus.'},
+  {id:'dykartrio', name:'Dykartrion', price:650, desc:'Tre dykare som dansar på botten.', max:1, half:50},
 ];
 const MAX_PER_KIND = 3;
+function maxOf(it){ return it.max || MAX_PER_KIND; } // vissa saker finns bara i ett exemplar
 
 // v3.2: akvarieteman, ett nytt för varje kapitel man når
 const THEMES = [
@@ -221,6 +223,57 @@ function drawFish(c, def, x, y, dir, phase, size, alpha=1, tilt=0){
   c.restore();
 }
 
+// Dykartrion: tre små dykare i kopparhjälm som dansar i takt på en sten. t = tid, i = plats i raden.
+const DIVERS = [{x:-30, suit:'#3d8bff', dark:'#2462bd'}, {x:0, suit:'#ff7fb0', dark:'#cf4f84'}, {x:30, suit:'#2fc28a', dark:'#1b8a60'}];
+function drawDiver(c, D, i, t){
+  const calm = fxCalm ? 0.25 : 1;             // lugnare om telefonen är inställd på mindre rörelse
+  const beat = t * 2.4, sw = Math.sin(beat) * calm;
+  const part = t % 16;                        // 0–14 gungar de, 14–16 snurrar de ett varv, en efter en
+  const sp = clamp((part - 14 - i*0.25) / 1.4, 0, 1);
+  const turn = fxCalm ? 1 : Math.cos(sp * sp * (3 - 2*sp) * Math.PI * 2);
+  const wave = 0.5 - 0.5 * Math.cos(clamp((part - 7) / 6, 0, 1) * Math.PI * 2); // armarna upp en stund mitt i dansen
+  const hop = Math.abs(Math.sin(beat)) * 3 * calm;
+  const limb = (x0, y0, x1, y1, x2, y2, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(x1, y1, x2, y2); c.stroke(); };
+  c.save(); c.translate(D.x, -11); c.lineCap = 'round'; c.lineJoin = 'round';
+  // ben och kängor: fötterna står kvar medan höften gungar
+  const hx = sw * 4, hy = -20 - hop;
+  [-1, 1].forEach(s => {
+    const lift = Math.max(0, Math.sin(beat) * s) * 5 * calm, fx = s * 6.5 * (0.55 + 0.45 * Math.abs(turn));
+    limb(hx + s*3.5, hy, fx + s*2, -10 - lift, fx, -4 - lift, 7, D.dark);
+    c.fillStyle = '#6b4a2c'; c.beginPath(); c.ellipse(fx + s*1.5, -2.5 - lift, 6, 3.6, 0, 0, Math.PI*2); c.fill();
+  });
+  c.translate(hx, hy); c.rotate(sw * 0.09); c.scale(Math.abs(turn) < 0.18 ? (turn < 0 ? -0.18 : 0.18) : turn, 1);
+  // armar
+  [-1, 1].forEach(s => {
+    const up = clamp(0.15 + 0.35 * Math.sin(beat + (s > 0 ? 0 : Math.PI)) * calm + wave, 0, 1);
+    const ax = s * (15 + 1.5 * Math.sin(beat * 2) * calm * wave), ay = 2 - up * 26;
+    limb(s*7, -13, s*14, -9 + (ay + 9) * 0.3, ax, ay, 5.5, D.suit);
+    c.fillStyle = '#ffd9b8'; c.beginPath(); c.arc(ax, ay, 3.3, 0, Math.PI*2); c.fill();
+  });
+  // kropp med bälte
+  c.fillStyle = D.suit; c.beginPath(); c.moveTo(-8, 3); c.quadraticCurveTo(-11, -14, -7, -19); c.lineTo(7, -19); c.quadraticCurveTo(11, -14, 8, 3); c.quadraticCurveTo(0, 6, -8, 3); c.closePath(); c.fill();
+  c.fillStyle = '#6b4a2c'; c.fillRect(-9, -3.5, 18, 4); c.fillStyle = '#f2c230'; c.fillRect(-2.5, -4, 5, 5);
+  // hjälm
+  c.fillStyle = '#a9672b'; c.beginPath(); c.ellipse(0, -19, 10.5, 3.6, 0, 0, Math.PI*2); c.fill();
+  c.fillStyle = '#d98d45'; c.beginPath(); c.arc(0, -31, 13, 0, Math.PI*2); c.fill();
+  c.fillStyle = 'rgba(255,240,205,.5)'; c.beginPath(); c.ellipse(-5, -40, 5, 2.2, -0.5, 0, Math.PI*2); c.fill();
+  if(turn > 0){ // framifrån: fönster med ansikte
+    c.fillStyle = '#a9672b'; c.beginPath(); c.arc(0, -30, 9.6, 0, Math.PI*2); c.fill();
+    c.fillStyle = '#ffe0c2'; c.beginPath(); c.arc(0, -30, 7.8, 0, Math.PI*2); c.fill();
+    c.fillStyle = '#14243c'; [-2.8, 2.8].forEach(x => { c.beginPath(); c.arc(x, -31, 1.25, 0, Math.PI*2); c.fill(); });
+    c.fillStyle = 'rgba(255,120,120,.45)'; [-5, 5].forEach(x => { c.beginPath(); c.arc(x, -28.4, 1.5, 0, Math.PI*2); c.fill(); });
+    c.strokeStyle = '#9a4d12'; c.lineWidth = 1.3; c.beginPath(); c.arc(0, -29, 2.8, 0.35, Math.PI - 0.35); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1.4; c.beginPath(); c.arc(0, -30, 6.2, Math.PI*1.1, Math.PI*1.4); c.stroke();
+  } else { // bakifrån: nitar
+    c.fillStyle = '#a9672b'; [-6, 0, 6].forEach(x => { c.beginPath(); c.arc(x, -28, 1.5, 0, Math.PI*2); c.fill(); });
+  }
+  c.fillStyle = '#f2c230'; c.beginPath(); c.arc(0, -44.5, 2.6, 0, Math.PI*2); c.fill();
+  c.restore();
+  // några luftbubblor ur hjälmen
+  const b = (t * 0.45 + i * 0.37) % 1.6;
+  if(b < 1){ c.strokeStyle = 'rgba(235,252,255,' + (0.8 * (1 - b)).toFixed(2) + ')'; c.lineWidth = 1.3; c.beginPath(); c.arc(D.x + 9 + Math.sin(b*7 + i)*3, -78 - b*22, 2 + i%2, 0, Math.PI*2); c.stroke(); }
+}
+
 // Dekorationer ritas med canvas
 function drawDeco(c, id, x, base, s, t){
   c.save(); c.translate(x, base); c.scale(s, s);
@@ -306,16 +359,25 @@ function drawDeco(c, id, x, base, s, t){
     const bg = c.createLinearGradient(0,-89, dir*120, -89); bg.addColorStop(0,'rgba(255,240,150,.55)'); bg.addColorStop(1,'rgba(255,240,150,0)');
     c.fillStyle = bg; c.beginPath(); c.moveTo(0,-89); c.lineTo(dir*120, -89 - 22*Math.abs(dir)); c.lineTo(dir*120, -89 + 22*Math.abs(dir)); c.closePath(); c.fill();
   }
+  else if(id === 'dykartrio'){
+    c.fillStyle = '#6f7a88'; c.beginPath(); c.moveTo(-49,2); c.quadraticCurveTo(-51,-10,-42,-11); c.lineTo(42,-11); c.quadraticCurveTo(51,-10,49,2); c.closePath(); c.fill();
+    c.fillStyle = '#98a3b0'; c.beginPath(); c.ellipse(0,-11,44,5.5,0,0,Math.PI*2); c.fill();
+    DIVERS.forEach((D, i) => drawDiver(c, D, i, t));
+  }
   c.restore();
 }
 
 // v3.1: dekorationerna kan flyttas. Sparad plats = andel av akvariets bredd (save.decoPos['id#nr']).
 function decoLayout(){
   const list = [];
-  DECO.forEach(d => { const n = save.deco[d.id]||0; for(let i=0;i<n;i++) list.push({id: d.id, key: d.id + '#' + i}); });
+  DECO.forEach(d => { const n = Math.min(save.deco[d.id]||0, maxOf(d)); for(let i=0;i<n;i++) list.push({id: d.id, key: d.id + '#' + i, half: d.half || 0}); });
   const n = list.length;
   const pos = save.decoPos || {};
-  return list.map((d, i) => ({ id: d.id, key: d.key, x: (pos[d.key] != null ? pos[d.key] : (n === 1 ? 0.5 : 0.1 + 0.8 * (i/(n-1)))) * aqW, s: clamp(aqW/390, 0.8, 1.3) }));
+  const s = clamp(aqW/390, 0.8, 1.3);
+  return list.map((d, i) => {
+    const x = (pos[d.key] != null ? pos[d.key] : (n === 1 ? 0.5 : 0.1 + 0.8 * (i/(n-1)))) * aqW;
+    return { id: d.id, key: d.key, x: d.half ? clamp(x, d.half*s, aqW - d.half*s) : x, s }; // breda saker hålls innanför kanten
+  });
 }
 let aqEdit = false, decoDrag = null;
 const aqFloats = []; // små texter som "+1" i akvariet

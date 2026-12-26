@@ -360,7 +360,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .aq-clam small{display:block;font-size:11px;font-weight:700;opacity:.85}
 .aq-clam.full{animation:clamPulse 1.4s ease-in-out infinite;background:linear-gradient(180deg,#ffd45e,#f39c12);color:#5a3500;border-color:#fff}
 @keyframes clamPulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.06)}}
-#akvarium.aq-editing #btnShop,#akvarium.aq-editing #btnAqPlay,#akvarium.aq-editing .aq-clam{display:none}
+#akvarium.aq-editing #btnShop,#akvarium.aq-editing #btnAqPlay,#akvarium.aq-editing .aq-clam,#akvarium.aq-editing .aq-help{display:none}
 #akvarium.aq-editing #aqCanvas{cursor:grab}
 .gift-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 4px}
 .gift-day{border-radius:12px;background:#e3f2fb;border:2px solid #b9daee;padding:5px 2px;text-align:center;color:#0b3550}
@@ -643,6 +643,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .help-row .tip-pic{width:87px;margin:0;flex:none;flex-wrap:wrap;gap:4px}
 .help-row .tip-pic svg{width:36px;height:36px}
 .help-row .tip-pic svg:only-child{width:48px;height:48px}
+.help-row .tip-pic canvas{max-width:100%;border-radius:10px}
+.tip-emoji{font-size:42px;line-height:1.1}
+.aq-help{position:absolute;right:calc(env(safe-area-inset-right) + 10px);top:calc(env(safe-area-inset-top) + 78px);z-index:11;background:#1e86d8;border-color:#fff;font-weight:900;touch-action:manipulation}
 .help-t{font-size:17px;color:#0d5f96}
 .help-t span{font-size:13px;color:#2a7d1b;white-space:nowrap}
 .modal .help-row p{font-size:14px;line-height:1.3;margin:2px 0 0}

@@ -44,8 +44,8 @@ function renderShop(){
     const full = directPrice(it);
     if(it.price === 0 && shopTab === 'fish'){
       act.innerHTML = '<div class="price">Din från start</div>';
-    } else if(owned >= MAX_PER_KIND){
-      act.innerHTML = '<div class="price">Max ' + MAX_PER_KIND + ' st</div>';
+    } else if(owned >= maxOf(it)){
+      act.innerHTML = '<div class="price">Max ' + maxOf(it) + ' st</div>';
     } else if(cred > 0){
       // rabattköp från sudoku: halva priset
       const lack = Math.max(0, it.price - save.coins);
@@ -74,7 +74,7 @@ $('#shopList').addEventListener('click', e => {
   const store = shopTab === 'fish' ? save.fish : save.deco;
   const useCredit = b.dataset.mode === 'sudoku' && save.sudokuCredits > 0;
   const cost = useCredit ? it.price : directPrice(it);
-  if(!it || save.coins < cost || (store[id]||0) >= MAX_PER_KIND) return;
+  if(!it || save.coins < cost || (store[id]||0) >= maxOf(it)) return;
   save.coins -= cost; store[id] = (store[id]||0) + 1;
   if(useCredit) save.sudokuCredits--;
   save.purchases = (save.purchases||0) + 1;
