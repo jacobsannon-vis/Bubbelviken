@@ -25,7 +25,8 @@ function boot(){
     if(resumeGame(save.activeGame)){ if(!G.out && !G.busy) setTimeout(() => toast('Fortsätter på bana ' + lv), 200); return; }
   }
   renderHome();
-  setTimeout(() => homePopups(), 700); // i pwa.js, som laddas senare
+  // homePopups ligger i pwa.js, som laddas senare: vänta tills allt är inläst, även på en långsam uppkoppling.
+  window.addEventListener('load', () => setTimeout(() => homePopups(), 700));
 }
 boot();
 // IndexedDB-spegeln: om den har nyare data (t.ex. om localStorage tömts) används den.
