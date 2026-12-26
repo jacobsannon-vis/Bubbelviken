@@ -668,13 +668,21 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .news-list li{margin:4px 0}
 .modal .news-list{font-size:17px}
 #updateBar .ub-head{margin-top:8px;text-align:left;font-size:15px;color:#0d5f96}
-#updateBar .news-list{max-height:38vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.news-box{max-height:55vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#updateBar .news-box{max-height:38vh}
+#newsBox{max-height:42vh}
+.news-day{margin:12px 0 0;text-align:left;font-size:15px;color:#0d5f96}
+.news-day:first-child{margin-top:4px}
+.news-more{display:block;margin:4px auto 0;min-height:44px;padding:6px 14px;border:0;background:none;color:#0d5f96;font:inherit;font-size:16px;font-weight:800;text-decoration:underline;text-underline-offset:3px;touch-action:manipulation}
 @media (orientation: landscape) and (max-height: 560px){
   #updateBar .ub-text{flex:1;min-width:0}
   #updateBar .ub-btns{flex:none;flex-direction:column}
-  #updateBar .news-list{max-height:46vh}
+  #updateBar .news-box{max-height:42vh}
+  .modal .news-box{max-height:50vh}
+  .modal .news-box,.modal .news-more{grid-column:1/-1}
 }
-.modal #newsOk{grid-column:1/-1}
+.modal .news-wide{grid-column:1/-1}
+@media (orientation: portrait) and (max-width: 385px), (orientation: landscape) and (max-width: 700px){ .fb-pill .fb-ask{display:none} }
 .ls-bonus{font-size:13px;color:#2a7d1b}
 
 /* ---------------- Ljudknapp (v3.9.5) ---------------- */
@@ -695,7 +703,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 }
 
 /* v3.10: Tyck till */
-.fb-pill{display:block;margin:0 auto 8px;min-height:44px;padding:8px 18px;border:2px solid rgba(255,255,255,.75);border-radius:22px;background:rgba(0,40,80,.35);color:#fff;font:inherit;font-size:15px;font-weight:700;touch-action:manipulation}
+.home-pills{display:flex;justify-content:center;gap:8px;margin:0 auto 8px}
+.fb-pill{display:block;min-height:44px;padding:8px 14px;white-space:nowrap;border:2px solid rgba(255,255,255,.75);border-radius:22px;background:rgba(0,40,80,.35);color:#fff;font:inherit;font-size:15px;font-weight:700;touch-action:manipulation}
 .fb-pill[hidden]{display:none}
 .fb-pill b{color:#ffe27a;font-weight:900}
 .fb-pill:active{transform:translateY(2px)}
@@ -706,14 +715,14 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .modal .fb-note{font-size:12.5px;line-height:1.3;opacity:.8}
 .fb-fish .logo-fish{width:96px;height:70px}
 #app.install-pill #home .home-stats{margin-bottom:8px}
-#app.install-pill #home .fb-pill{margin-bottom:56px}
+#app.install-pill #home .home-pills{margin-bottom:56px}
 @media (orientation: portrait) and (max-height: 620px) {
   #app.install-pill #home .subtitle{display:none}
   #app.install-pill #home .home-actions{gap:9px;margin-bottom:12px}
 }
 @media (orientation: landscape) and (max-height: 560px) {
   #home .home-stats{margin-bottom:6px}
-  .fb-pill,#app.install-pill #home .fb-pill{margin-bottom:0}
+  .home-pills,#app.install-pill #home .home-pills{margin-bottom:0}
   #app.land-home #installPill{right:auto;left:calc(env(safe-area-inset-left) + 10px)}
   .modal .fb-text{height:84px!important}
   .fb-kind{min-height:38px}

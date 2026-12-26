@@ -44,7 +44,7 @@
         <button class="btn blue" id="btnAq">Mitt akvarium</button>
       </div>
       <div class="home-stats" id="homeStats"></div>
-      <button type="button" class="fb-pill" id="btnFeedback" hidden>💡 Har du en idé? <b>Tyck till!</b></button>
+      <div class="home-pills"><button type="button" class="fb-pill" id="btnNews">✨ Nyheter</button><button type="button" class="fb-pill" id="btnFeedback" hidden>💡 <span class="fb-ask">Har du en idé? </span><b>Tyck till!</b></button></div>
     </div>
   </section>
 
@@ -117,7 +117,7 @@
   </section>
 
   <div id="installPill" role="group" aria-label="Installera"><button type="button" id="installOpen">📲 Installera</button><button type="button" class="ip-x" id="installDismiss" aria-label="Dölj installera-knappen">✕</button></div>
-<div id="updateBar" role="alertdialog" aria-live="polite"><div class="ub-text">Ny version av Bubbelviken finns! Dina framsteg sparas.<div id="updateNewsBox" hidden><div class="ub-head">Nytt i den här versionen:</div><ul class="news-list" id="updateNews"></ul></div></div><div class="ub-btns"><button class="btn" type="button" id="updateNow">Uppdatera nu</button><button class="btn gray" type="button" id="updateLater">Senare</button></div></div>
+<div id="updateBar" role="alertdialog" aria-live="polite"><div class="ub-text">Ny version av Bubbelviken finns! Dina framsteg sparas.<div id="updateNewsBox" hidden><div class="ub-head">Nytt i den här versionen:</div><div class="news-box" id="updateNews"></div><button type="button" class="news-more" id="updateNewsMore"></button></div></div><div class="ub-btns"><button class="btn" type="button" id="updateNow">Uppdatera nu</button><button class="btn gray" type="button" id="updateLater">Senare</button></div></div>
 <input type="file" id="progressFile" accept=".json,application/json" style="display:none">
 <div class="modal-bg" id="modalBg"><div class="modal" id="modal"></div></div>
   <div class="toast" id="toast"></div>
