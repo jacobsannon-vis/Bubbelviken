@@ -2,7 +2,7 @@
 'use strict';
 
 /* ---------------- PWA: offline, installera, uppdateringar, framstegsfil ---------------- */
-const APP_VERSION = 'v3.10.2';
+const APP_VERSION = 'v3.10.3';
 // Spelets adress (GitHub Pages). Visas och kan delas under Inställningar.
 const GAME_URL = 'https://jacobsannon-vis.github.io/Bubbelviken/';
 const CACHE_NAME = 'bubbelviken-' + APP_VERSION; // måste vara samma som CACHE_NAME i sw.js
