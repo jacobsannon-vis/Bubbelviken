@@ -731,3 +731,15 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   .lb-invite > span:first-child{font-size:20px}
   .lb-invite small{font-size:11.5px}
 }
+
+/* ---------------- Textfält och tips om liggande läge (v3.10.2) ---------------- */
+input,textarea{-webkit-touch-callout:default} /* spelet stänger av iPhones textmeny på resten av sidan */
+.rot-pic{height:128px;display:flex;align-items:center;justify-content:center}
+.rot-phone{width:68px;height:118px;display:flex;align-items:center;justify-content:center;border:5px solid #14405f;border-radius:14px;background:linear-gradient(90deg,#72e4ff,#1584c4);animation:rotPhone 3.2s ease-in-out infinite}
+.rot-phone .logo-fish{width:54px;height:40px;animation:rotFish 3.2s ease-in-out infinite}
+.modal .rot-note{font-size:14px;opacity:.85}
+@keyframes rotPhone{0%,20%{transform:rotate(0)}50%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+@keyframes rotFish{0%,20%{transform:rotate(0)}50%,85%{transform:rotate(90deg) scale(1.35)}100%{transform:rotate(0)}}
+@media (prefers-reduced-motion: reduce){.rot-phone{animation:none;transform:rotate(-90deg)}.rot-phone .logo-fish{animation:none;transform:rotate(90deg) scale(1.35)}}
+@media (orientation: landscape) and (max-height: 560px){.rot-pic{height:92px}.rot-phone{width:50px;height:84px}.rot-phone .logo-fish{width:38px;height:28px}}
+.modal .rot-note ~ .row .btn{grid-column:1 / -1}

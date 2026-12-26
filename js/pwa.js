@@ -2,7 +2,7 @@
 'use strict';
 
 /* ---------------- PWA: offline, installera, uppdateringar, framstegsfil ---------------- */
-const APP_VERSION = 'v3.10.1';
+const APP_VERSION = 'v3.10.2';
 // Spelets adress (GitHub Pages). Visas och kan delas under Inställningar.
 const GAME_URL = 'https://jacobsannon-vis.github.io/Bubbelviken/';
 const CACHE_NAME = 'bubbelviken-' + APP_VERSION; // måste vara samma som CACHE_NAME i sw.js
@@ -109,14 +109,37 @@ async function checkNews(){
   setNewsSeen(APP_VERSION);
   if(!news.length) return false;
   modal('<h2>Nyheter</h2><ul class="news-list">' + newsItemsHTML(news) + '</ul><div class="row"><button class="btn" data-m="close" id="newsOk">Okej</button><button class="btn blue" data-m="feedback">💡 Tyck till om spelet</button></div>');
-  $('#newsOk').addEventListener('click', () => setTimeout(homePopups, 300));
+  $('#newsOk').addEventListener('click', () => setTimeout(() => homePopups(true), 300));
   return true;
 }
-// Rutor som får dyka upp på startsidan, en i taget: först nyheter, sedan dagens gåva, sist en inbjudan att tycka till.
-async function homePopups(){
+// Tips om liggande läge: en gång per telefon, bara för den som aldrig har vridit den. Egen nyckel, eftersom det hör till telefonen och inte till framstegen.
+const ROTATE_KEY = 'bubbelviken_rotate_tip';
+const ROTATE_TIP_PLAYS = 3; // så många banor ska man ha spelat först
+const landscapeMq = window.matchMedia('(orientation: landscape)');
+function rotateTipSeen(){ try{ return !!localStorage.getItem(ROTATE_KEY); }catch(e){ return true; } }
+function setRotateTipSeen(){ try{ localStorage.setItem(ROTATE_KEY, '1'); }catch(e){} }
+function noteLandscape(){
+  // Tangentbordet kan göra fönstret bredare än högt utan att telefonen har vridits.
+  if(landscapeMq.matches && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) setRotateTipSeen();
+}
+noteLandscape();
+if(landscapeMq.addEventListener) landscapeMq.addEventListener('change', noteLandscape);
+function checkRotateTip(){
+  if(current !== 'home' || $('#modalBg').classList.contains('show') || rotateTipSeen()) return false;
+  if(landscapeMq.matches || !window.matchMedia('(pointer: coarse)').matches || (save.plays || 0) < ROTATE_TIP_PLAYS) return false;
+  setRotateTipSeen();
+  modal('<div class="rot-pic" aria-hidden="true"><div class="rot-phone">' + $('.logo-fish').outerHTML + '</div></div><h2>Vrid på telefonen!</h2>' +
+    '<p>Bubbelviken går att spela på bredden också, och akvariet blir extra brett.</p>' +
+    '<p class="rot-note">Händer inget? Stäng av rotationslåset i telefonens Kontrollcenter.</p>' +
+    '<div class="row"><button class="btn" data-m="close">Uppfattat!</button></div>');
+  return true;
+}
+// Rutor som får dyka upp på startsidan, en i taget: först nyheter, sedan dagens gåva, tipset om liggande läge och sist en inbjudan att tycka till.
+async function homePopups(afterNews){
   if(current !== 'home') return;
   if(await checkNews()) return;
   if(current === 'home') checkDailyGift();
+  if(afterNews !== true && checkRotateTip()) return; // inte direkt efter nyheterna, så att det inte blir för många rutor
   fbInvite(); // gör inget om gåvan redan visas
 }
 
