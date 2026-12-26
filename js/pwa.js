@@ -2,7 +2,7 @@
 'use strict';
 
 /* ---------------- PWA: offline, installera, uppdateringar, framstegsfil ---------------- */
-const APP_VERSION = 'v3.11';
+const APP_VERSION = 'v3.12';
 // Spelets adress (GitHub Pages). Visas och kan delas under Inställningar.
 const GAME_URL = 'https://jacobsannon-vis.github.io/Bubbelviken/';
 const CACHE_NAME = 'bubbelviken-' + APP_VERSION; // måste vara samma som CACHE_NAME i sw.js
@@ -87,6 +87,40 @@ function newsItemsHTML(news){
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   return news.map(n => n.nyheter.map(t => '<li>' + esc(t) + '</li>').join('')).join('');
 }
+// Hela listan, med en rubrik per dag. Versioner märkta "liten" är med i uppdateringsrutan men inte här.
+function newsAllHTML(list){
+  const months = ['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december'];
+  const days = [];
+  newsAfter(list, '0').filter(n => !n.liten).forEach(n => {
+    const last = days[days.length - 1];
+    if(last && (last.datum === n.datum || !n.datum)) last.news.push(n); else days.push({ datum: n.datum, news: [n] });
+  });
+  return days.map(d => {
+    const p = String(d.datum || '').split('-').map(Number);
+    return (p.length === 3 && months[p[1] - 1] ? '<h3 class="news-day">' + p[2] + ' ' + months[p[1] - 1] + ' ' + p[0] + '</h3>' : '') + '<ul class="news-list">' + newsItemsHTML(d.news) + '</ul>';
+  }).join('');
+}
+// Knappen "Allt som är nytt" fäller ut hela listan på plats och tillbaka igen.
+function setupNewsToggle(btn, box, news, all){
+  const draw = open => {
+    btn.setAttribute('aria-expanded', open);
+    btn.textContent = open ? 'Visa mindre ▴' : 'Allt som är nytt ▾';
+    box.innerHTML = open ? newsAllHTML(all) : '<ul class="news-list">' + newsItemsHTML(news) + '</ul>';
+    box.scrollTop = 0;
+    const head = box.parentNode.querySelector('.ub-head');
+    if(head) head.hidden = open; // "Nytt i den här versionen" stämmer inte för hela listan
+  };
+  btn.onclick = () => draw(btn.getAttribute('aria-expanded') !== 'true');
+  draw(false);
+}
+async function openNews(){
+  let all = [];
+  try{ all = await (await fetch('./nyheter.json')).json(); }catch(e){}
+  const html = newsAllHTML(all);
+  modal('<h2>Allt som är nytt</h2><div class="news-box">' + (html || '<p>Listan gick inte att läsa just nu.</p>') + '</div><div class="row"><button class="btn news-wide" data-m="close">Stäng</button></div>');
+  $('#modal .news-box').scrollTop = 0;
+}
+$('#btnNews').addEventListener('click', openNews);
 async function readWaitingNews(){
   const prefix = 'bubbelviken-';
   const names = (await caches.keys()).filter(k => k.indexOf(prefix) === 0 && cmpVersion(k.slice(prefix.length), APP_VERSION) > 0)
@@ -103,12 +137,13 @@ async function checkNews(){
   if(seen && cmpVersion(seen, APP_VERSION) >= 0) return false;
   const isNew = !seen && save.unlocked <= 1 && !save.plays && !Object.keys(save.stars).length;
   if(isNew){ setNewsSeen(APP_VERSION); return false; }
-  let news = [];
-  try{ const res = await fetch('./nyheter.json'); if(!res.ok) return false; news = newsAfter(await res.json(), seen || NEWS_BASE); }catch(e){ return false; }
+  let all = [], news = [];
+  try{ const res = await fetch('./nyheter.json'); if(!res.ok) return false; all = await res.json(); news = newsAfter(all, seen || NEWS_BASE); }catch(e){ return false; }
   if(current !== 'home' || $('#modalBg').classList.contains('show')) return false;
   setNewsSeen(APP_VERSION);
   if(!news.length) return false;
-  modal('<h2>Nyheter</h2><ul class="news-list">' + newsItemsHTML(news) + '</ul><div class="row"><button class="btn" data-m="close" id="newsOk">Okej</button><button class="btn blue" data-m="feedback">💡 Tyck till om spelet</button></div>');
+  modal('<h2>Nyheter</h2><div class="news-box" id="newsBox"></div><button type="button" class="news-more" id="newsMore"></button><div class="row"><button class="btn" data-m="close" id="newsOk">Okej</button><button class="btn blue" data-m="feedback">💡 Tyck till om spelet</button></div>');
+  setupNewsToggle($('#newsMore'), $('#newsBox'), news, all);
   $('#newsOk').addEventListener('click', () => setTimeout(() => homePopups(true), 300));
   return true;
 }
@@ -149,11 +184,11 @@ let updateNewsVersion = null; // nyaste versionen vars nyheter visas i uppdateri
 async function showUpdateBar(worker){
   if(worker && updateShownFor === worker) return;
   const mine = updateShownFor = worker || true;
-  let news = [];
-  try{ news = newsAfter(await Promise.race([readWaitingNews(), new Promise(res => setTimeout(res, 1500))]), APP_VERSION); }catch(e){}
+  let all = [], news = [];
+  try{ all = await Promise.race([readWaitingNews(), new Promise(res => setTimeout(res, 1500))]); news = newsAfter(all, APP_VERSION); }catch(e){}
   if(updateShownFor !== mine) return; // en ännu nyare version hann komma
   updateNewsVersion = news.length ? news[0].version : null;
-  $('#updateNews').innerHTML = newsItemsHTML(news);
+  if(news.length) setupNewsToggle($('#updateNewsMore'), $('#updateNews'), news, all);
   $('#updateNewsBox').hidden = !news.length;
   $('#updateBar').classList.add('show');
 }

@@ -1,6 +1,15 @@
 [
   {
+    "version": "3.12",
+    "datum": "2026-12-26",
+    "liten": true,
+    "nyheter": [
+      "Nyfiken på vad som har hänt i spelet? Tryck på ✨ Nyheter på startsidan och se allt som är nytt."
+    ]
+  },
+  {
     "version": "3.11",
+    "datum": "2026-12-26",
     "nyheter": [
       "Ny hjälp i akvariet: tryck på ? så ser du hur du matar fiskarna, hämtar mynt och inreder. Önskat av spelare.",
       "Ny dekoration i butiken: Dykartrion, tre små dykare som dansar på botten. Önskat av spelare."
@@ -8,42 +17,50 @@
   },
   {
     "version": "3.10.4",
+    "datum": "2026-12-26",
+    "liten": true,
     "nyheter": [
       "Rättar telefonen ett ord fel i Tyck till? Tryck på det understrukna ordet och välj det du skrev. Önskat av spelare."
     ]
   },
   {
     "version": "3.10.2",
+    "datum": "2026-12-26",
     "nyheter": [
       "Visste du att du kan vrida telefonen på sidan och spela på bredden? Nu berättar spelet om det. Önskat av spelare."
     ]
   },
   {
     "version": "3.10.1",
+    "datum": "2026-12-25",
     "nyheter": [
       "När du klarat en bana kan du gå direkt till topplistan och ladda upp ditt resultat."
     ]
   },
   {
     "version": "3.10",
+    "datum": "2026-12-25",
     "nyheter": [
       "Har du en idé eller stör dig på något? Tryck på 💡 Tyck till på startsidan. De bästa förslagen hamnar i spelet."
     ]
   },
   {
     "version": "3.9.5",
+    "datum": "2026-12-25",
     "nyheter": [
       "Ny ljudknapp 🔊 på startsidan och på banorna: ett tryck stänger av eller sätter på både musik och effekter."
     ]
   },
   {
     "version": "3.9.4",
+    "datum": "2026-12-25",
     "nyheter": [
       "Sudokunivån Lätt 6×6 är lättare: fler siffror är ifyllda från start."
     ]
   },
   {
     "version": "3.9.2",
+    "datum": "2026-12-24",
     "nyheter": [
       "Bana 35 och flera andra banor är lättare. Har du redan börjat får du välja den nya versionen.",
       "Algerna växer långsammare: först efter två drag i rad utan att du rört dem. De vilar också när du skaffat fler drag.",
@@ -52,22 +69,121 @@
   },
   {
     "version": "3.9.1",
+    "datum": "2026-12-24",
     "nyheter": [
       "Du kan nu köpa till akvariet direkt med mynt, utan sudoku. Löser du ett sudoku får du ett köp till halva priset."
     ]
   },
   {
     "version": "3.9",
+    "datum": "2026-12-24",
     "nyheter": [
       "Ny sudokunivå: Lättast 4×4, för den som vill börja enkelt.",
-      "Svårare sudoku ger större belöning: Medel ger 2 köp och 60 mynt, Svår ger 3 köp och 150 mynt.",
+      "Svårare sudoku ger större belöning: Medel ger 2 köp till halva priset och 60 mynt, Svår ger 3 köp till halva priset och 150 mynt.",
       "Fastnat i sudokut? Tryck på 💡 Tips och betala några mynt för att få en siffra ifylld."
     ]
   },
   {
     "version": "3.8.5",
+    "datum": "2026-12-24",
+    "liten": true,
     "nyheter": [
       "När spelet uppdateras ser du vad som är nytt."
+    ]
+  },
+  {
+    "version": "3.8.4",
+    "datum": "2026-12-24",
+    "nyheter": [
+      "Tryck på ? vid målen så förklaras banans alla mål och hinder med rörliga bilder.",
+      "En gul pil visar vart varje skattkista ska."
+    ]
+  },
+  {
+    "version": "3.8.2",
+    "datum": "2026-12-23",
+    "nyheter": [
+      "Blanda om kostar nu ett drag."
+    ]
+  },
+  {
+    "version": "3.8",
+    "datum": "2026-12-23",
+    "nyheter": [
+      "Nya hinder: alger som växer, sjöborrar som räknar ner, skattkistor, hål i brädet och stenar med tre lager.",
+      "Svåra och supersvåra banor som ger mer mynt."
+    ]
+  },
+  {
+    "version": "3.7",
+    "datum": "2026-12-23",
+    "nyheter": [
+      "Slut på drag? Fortsätt banan med ett sudoku, mynt eller ett sparat +5."
+    ]
+  },
+  {
+    "version": "3.6",
+    "datum": "2026-12-22",
+    "nyheter": [
+      "Ny sprängbomb: matcha pjäser i L-, T- eller korsform."
+    ]
+  },
+  {
+    "version": "3.5",
+    "datum": "2026-12-22",
+    "nyheter": [
+      "Tävla om finaste akvariet i topplistan."
+    ]
+  },
+  {
+    "version": "3.4",
+    "datum": "2026-12-22",
+    "nyheter": [
+      "Topplista: ladda upp ditt resultat och se hur du ligger till. Helt frivilligt."
+    ]
+  },
+  {
+    "version": "3.3",
+    "datum": "2026-12-21",
+    "nyheter": [
+      "Banvalet är en karta med en stig genom varje kapitel.",
+      "Dina fiskar simmar bakom brädet och jublar när det går bra."
+    ]
+  },
+  {
+    "version": "3.2",
+    "datum": "2026-12-21",
+    "nyheter": [
+      "Fem teman till akvariet, ett för varje nytt kapitel du når.",
+      "Fyra nya fiskar och fyra nya dekorationer i butiken.",
+      "Musik, nya ljud, gnistor och konfetti."
+    ]
+  },
+  {
+    "version": "3.1",
+    "datum": "2026-12-21",
+    "nyheter": [
+      "Dagens gåva: kom tillbaka varje dag och få större och större gåvor.",
+      "Skattmusslan samlar mynt medan du är borta, och du får mynt när du matar fiskarna.",
+      "Tryck på ✋ Ordna i akvariet och flytta dekorationerna dit du vill.",
+      "Hjälpmedel: hammaren och +5 drag."
+    ]
+  },
+  {
+    "version": "3.0",
+    "datum": "2026-12-21",
+    "nyheter": [
+      "Banorna tar inte slut vid 20 längre: nu finns 1000.",
+      "Stenblock och fisknät som ska krossas och lossas.",
+      "Slå ihop två specialpjäser för extra stora smällar.",
+      "Bubbelfest: drag som blir över smäller av när banan är klar."
+    ]
+  },
+  {
+    "version": "2.10",
+    "datum": "2026-12-21",
+    "nyheter": [
+      "Sudoku med 6×6 och 9×9 rutor, och anteckningar med ✏️."
     ]
   }
 ]
