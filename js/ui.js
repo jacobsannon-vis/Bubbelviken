@@ -98,8 +98,10 @@ $('#chapNext').addEventListener('click', () => { viewChapter++; renderLevels(); 
 let tipTimer = null;
 function showAqTip(){ const t = $('#aqTip'); t.style.opacity = 1; clearTimeout(tipTimer); tipTimer = setTimeout(() => t.style.opacity = 0, 4000); }
 
-function modal(html){ $('#modal').innerHTML = html; $('#modalBg').classList.add('show'); }
-function closeModal(){ $('#modalBg').classList.remove('show'); }
+function modal(html){ leaveTextField(); $('#modal').innerHTML = html; $('#modalBg').classList.add('show'); }
+// Safari säger inte alltid till när ett textfält försvinner medan man skriver i det.
+function leaveTextField(){ if(document.documentElement.classList.contains('typing')){ document.activeElement.blur(); endTyping(); } }
+function closeModal(){ leaveTextField(); $('#modalBg').classList.remove('show'); }
 $('#modal').addEventListener('click', e => {
   const b = e.target.closest('[data-m]'); if(!b) return;
   const m = b.dataset.m;
@@ -229,6 +231,12 @@ let toastTimer = null;
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.remove('tip'); t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200); }
 
 // Hindra zoomgester och dubbeltryck-zoom på iPhone
-document.addEventListener('gesturestart', e => e.preventDefault());
-document.addEventListener('dblclick', e => { if(!e.target.closest('input,textarea')) e.preventDefault(); }); // i textfält ska telefonens egen textmarkering fungera
-document.addEventListener('touchmove', e => { if(!e.target.closest('.shop-scroll,.shop-list,.lvl-grid,.lvl-map,.lb-me,.modal')) e.preventDefault(); }, {passive:false});
+const isTextField = el => !!(el && el.closest && el.closest('input,textarea'));
+document.addEventListener('gesturestart', e => { if(!isTextField(e.target)) e.preventDefault(); });
+document.addEventListener('dblclick', e => { if(!isTextField(e.target)) e.preventDefault(); }); // i textfält ska telefonens egen textmarkering fungera
+const blockPan = e => { if(!e.target.closest('.shop-scroll,.shop-list,.lvl-grid,.lvl-map,.lb-me,.modal')) e.preventDefault(); };
+document.addEventListener('touchmove', blockPan, {passive:false});
+// Medan man skriver släpps alla spärrar, så att telefonens egen textmarkering inte störs.
+document.addEventListener('focusin', e => { if(isTextField(e.target)){ document.documentElement.classList.add('typing'); document.removeEventListener('touchmove', blockPan, {passive:false}); } });
+function endTyping(){ document.documentElement.classList.remove('typing'); document.addEventListener('touchmove', blockPan, {passive:false}); }
+document.addEventListener('focusout', endTyping);

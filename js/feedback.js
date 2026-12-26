@@ -55,12 +55,52 @@ function fbFlush(){
   return fbSending;
 }
 
+/* Ångra ett ord som telefonen har rättat. iPhones egen ångra-bubbla går inte alltid att få fram i spelet.
+   Telefonen berättar inte att den rättar, men då byts ett helt ord ut på en gång. Det händer aldrig när man skriver en bokstav i taget. */
+const FB_SETTLE = 60; // ms: telefonen kan ta bort och skriva ordet i flera steg
+function fbWordSwap(a, b){
+  if(a === b) return null;
+  let s = 0, e = 0;
+  while(s < a.length && s < b.length && a[s] === b[s]) s++;
+  while(e < a.length - s && e < b.length - s && a[a.length-1-e] === b[b.length-1-e]) e++;
+  while(s > 0 && !/\s/.test(a[s-1])) s--;
+  while(e > 0 && !/\s/.test(a[a.length-e])) e--;
+  const from = a.slice(s, a.length - e).trimEnd(), to = b.slice(s, b.length - e).trimEnd();
+  if(from.length < 2 || to.length < 2 || from.length > 40 || to.length > 40) return null;
+  if(from.startsWith(to) || to.startsWith(from)) return null; // vanligt skrivande eller suddande
+  return { at: s, from, to };
+}
+function fbWatchFixes(text, btn){
+  let last = text.value, swap = null, timer = 0;
+  const update = () => { btn.hidden = !swap; if(swap) btn.textContent = '↩ ' + swap.from; };
+  const settle = () => {
+    const now = text.value, found = fbWordSwap(last, now);
+    last = now;
+    if(found) swap = found;
+    else if(swap && now.substr(swap.at, swap.to.length) !== swap.to) swap = null;
+    update();
+  };
+  text.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(settle, FB_SETTLE); });
+  btn.addEventListener('pointerdown', e => e.preventDefault()); // behåll tangentbordet
+  btn.addEventListener('click', () => {
+    clearTimeout(timer); settle();
+    if(!swap) return;
+    const pos = text.selectionStart, end = swap.at + swap.to.length, moved = swap.from.length - swap.to.length;
+    text.value = text.value.slice(0, swap.at) + swap.from + text.value.slice(end);
+    text.focus();
+    const caret = pos >= end ? pos + moved : swap.at + swap.from.length;
+    text.setSelectionRange(caret, caret);
+    last = text.value; swap = null; update();
+    fb.draft = text.value; fbStore();
+  });
+}
+
 /* Visning */
 function fbOpen(){
   const kind = FB_KINDS.some(k => k[0] === fb.kind) ? fb.kind : 'ide';
   modal('<h2>Tyck till!</h2><p>Vad skulle göra Bubbelviken ännu roligare? Alla förslag läses, och de bästa hamnar i spelet.</p>' +
     '<div class="fb-kinds" role="group" aria-label="Vad gäller det?">' + FB_KINDS.map(k => '<button type="button" class="fb-kind" data-fbkind="' + k[0] + '">' + k[1] + '</button>').join('') + '</div>' +
-    '<textarea id="fbText" class="fb-text" maxlength="' + FB_TEXT_MAX + '" aria-label="Ditt förslag" placeholder="Jag skulle vilja att…"></textarea>' +
+    '<div class="fb-box"><textarea id="fbText" class="fb-text" maxlength="' + FB_TEXT_MAX + '" aria-label="Ditt förslag" placeholder="Jag skulle vilja att…"></textarea><button type="button" class="fb-undo" id="fbUndo" aria-label="Ångra rättningen" hidden></button></div>' +
     '<p class="fb-note">Bara vi som gör spelet kan läsa det. Skriv inga personuppgifter. Spelets version och din bana skickas med.</p>' +
     '<div class="row"><button type="button" class="btn" id="fbSend">Skicka</button><button type="button" class="btn gray" data-m="close">Stäng</button></div>');
   const text = $('#fbText');
@@ -69,6 +109,7 @@ function fbOpen(){
   text.value = fb.draft || '';
   $$('.fb-kind').forEach(b => b.addEventListener('click', () => { pick(b.dataset.fbkind); fbStore(); }));
   text.addEventListener('input', () => { fb.draft = text.value; fbStore(); });
+  fbWatchFixes(text, $('#fbUndo'));
   text.addEventListener('blur', () => window.scrollTo(0, 0)); // iOS lämnar annars sidan förskjuten efter tangentbordet
   $('#fbSend').addEventListener('click', fbSubmit);
 }
