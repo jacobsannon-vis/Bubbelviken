@@ -744,8 +744,12 @@ input,textarea{-webkit-touch-callout:default} /* spelet stänger av iPhones text
 @media (orientation: landscape) and (max-height: 560px){.rot-pic{height:92px}.rot-phone{width:50px;height:84px}.rot-phone .logo-fish{width:38px;height:28px}}
 .modal .rot-note ~ .row .btn{grid-column:1 / -1}
 
-/* ---------------- Ångra rättade ord i Tyck till (v3.10.3) ---------------- */
+/* ---------------- Ångra rättade ord i Tyck till (v3.10.4) ---------------- */
 html.typing,html.typing body{-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default;touch-action:auto}
 .fb-box{position:relative}
-.fb-undo{position:absolute;right:7px;bottom:7px;max-width:80%;min-height:40px;padding:4px 14px;border-radius:20px;background:#1e86d8;color:#fff;font-size:16px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 2px 6px rgba(0,40,80,.35);touch-action:manipulation}
+.modal textarea.fb-text{position:relative;background:transparent}
+.modal .fb-mirror{position:absolute;left:0;top:0;text-align:left;white-space:pre-wrap;overflow-wrap:break-word;overflow:hidden;color:transparent;pointer-events:none;-webkit-user-select:none;user-select:none}
+.fb-fix{box-shadow:0 2px 0 #6fa8e8}
+.fb-fix.on{background:#bfdcff;border-radius:3px}
+.fb-undo{position:absolute;z-index:2;max-width:100%;min-height:42px;padding:6px 18px;border-radius:21px;background:#14405f;color:#fff;font-size:17px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 3px 10px rgba(0,30,60,.45);touch-action:manipulation}
 .fb-undo[hidden]{display:none}
