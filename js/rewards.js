@@ -161,6 +161,30 @@ $('#btnAqEdit').addEventListener('click', () => {
   if(!aqEdit && !decoLayout().length){ toast('Köp dekorationer i butiken först, sedan kan du ordna dem här.'); return; }
   setAqEdit(!aqEdit);
 });
+/* ---------------- Hjälp i akvariet ---------------- */
+function showAqHelp(){
+  if(aqEdit) setAqEdit(false);
+  rwEnsure();
+  save.seenTips = save.seenTips || {}; save.seenTips.akvarium = 1; persist();
+  const fed = save.feed.day === dayStr() ? save.feed.n : 0;
+  const row = (pic, title, text, extra) => '<div class="help-row"><div class="tip-pic">' + pic + '</div><div><b class="help-t">' + title + (extra ? ' <span>' + extra + '</span>' : '') + '</b><p>' + text + '</p></div></div>';
+  modal('<h2>Så funkar akvariet</h2><div class="help-list">' +
+    row('', 'Mata fiskarna', 'Tryck i vattnet så faller det mat. Varje tugga ger <b>1 mynt</b>, högst ' + FEED_MAX + ' om dagen. Fiskarna mår bra även om du glömmer.', fed + ' av ' + FEED_MAX + ' i dag') +
+    row('<span class="tip-emoji">🐚</span>', 'Hämta mynt', 'Fiskarna samlar mynt åt dig, även när du är borta, i upp till ' + CLAM_MAX_HOURS + ' timmar. Tryck på <b>musslan</b> för att hämta dem. Fler och dyrare fiskar samlar snabbare.') +
+    row('', 'Inred', 'Köp fiskar och dekorationer i <b>🛒 Butik</b>. Tryck på <b>✋ Ordna</b> och dra dekorationerna dit du vill ha dem.') +
+    row('<span class="tip-emoji">🎨</span>', 'Byt tema', 'Ge akvariet ett nytt utseende. Fler teman låses upp när du når nya kapitel.') +
+    '</div><div class="row"><button class="btn" data-m="close">Uppfattat!</button></div>');
+  const pics = $$('#modal .tip-pic');
+  pics[0].appendChild(fishPreview(FISH.find(f => save.fish[f.id]) || FISH[0]));
+  pics[2].appendChild(decoPreview('slott'));
+  $('#modal').scrollTop = 0;
+}
+// Visas av sig själv första gången man öppnar akvariet, men aldrig ovanpå en annan ruta.
+function aqIntro(){
+  if(current !== 'akvarium' || (save.seenTips && save.seenTips.akvarium) || $('#modalBg').classList.contains('show')) return;
+  showAqHelp();
+}
+$('#btnAqHelp').addEventListener('click', showAqHelp);
 /* ---------------- Akvarieteman ---------------- */
 function openThemes(){
   const cur = curTheme().id;
