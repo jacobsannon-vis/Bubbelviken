@@ -178,7 +178,7 @@ function doJump(){
 function openSettings(){
   const maxJump = Math.min(save.unlocked, LEVEL_COUNT);
   let opts = ''; for(let i=1;i<=maxJump;i++) opts += '<option value="' + i + '"' + (i === maxJump ? ' selected' : '') + '>Bana ' + i + '</option>';
-  modal('<h2>Inställningar</h2><p>Bubbelviken sparar automatiskt, även mitt i en bana.</p><div class="row">' +
+  modal('<h2>Inställningar</h2><p>Bubbelviken sparar automatiskt, även mitt i en bana. Vrid telefonen på sidan om du vill spela på bredden.</p><div class="row">' +
     '<button class="btn blue" data-m="sound">Ljud: ' + (save.sound ? 'på' : 'av') + '</button>' +
     (save.sound ? '<button class="btn blue" data-m="music">Musik: ' + (save.music !== false ? 'på' : 'av') + '</button>' : '') +
     (maxJump > 1 ? '<div style="display:flex;gap:8px;align-items:center"><select id="jumpSel" style="flex:1;min-height:44px;font-size:17px;border-radius:12px;border:2px solid #9cc6e0;padding:0 8px;color:#0b3550;background:#fff">' + opts + '</select><button class="btn small" data-m="jump">Hoppa dit</button></div>' : '') +
@@ -230,5 +230,5 @@ function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.rem
 
 // Hindra zoomgester och dubbeltryck-zoom på iPhone
 document.addEventListener('gesturestart', e => e.preventDefault());
-document.addEventListener('dblclick', e => e.preventDefault());
+document.addEventListener('dblclick', e => { if(!e.target.closest('input,textarea')) e.preventDefault(); }); // i textfält ska telefonens egen textmarkering fungera
 document.addEventListener('touchmove', e => { if(!e.target.closest('.shop-scroll,.shop-list,.lvl-grid,.lvl-map,.lb-me,.modal')) e.preventDefault(); }, {passive:false});
