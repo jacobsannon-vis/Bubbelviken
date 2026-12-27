@@ -16,7 +16,7 @@ function gbResize(){
 }
 function gbPickFish(){
   gbFish.length = 0;
-  const owned = FISH.filter(f => (save.fish[f.id] || 0) > 0);
+  const owned = FISH.filter(f => ownedOf('fish', f) > stashedOf('fish', f));
   const list = owned.length ? owned : [FISH[0]];
   // de dyraste först, högst fem
   list.sort((a, b) => b.price - a.price).slice(0, 5).forEach((def, i) => {

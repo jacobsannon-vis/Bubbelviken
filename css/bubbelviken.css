@@ -778,3 +778,24 @@ html.typing,html.typing body{-webkit-user-select:auto;user-select:auto;-webkit-t
 @media (orientation: portrait){.chap-nav{row-gap:6px}.chap-nav::after{content:'';order:1;flex-basis:100%}.chap-nav button.chap-chest{order:2}}
 @media (orientation: landscape) and (max-height: 560px){.modal .chest-ok,.modal .row .lb-invite:last-child:nth-child(odd){grid-column:1 / -1}}
 @media (prefers-reduced-motion: reduce){.chap-nav button.chap-chest.ready{animation:none}}
+
+/* ---------------- Förrådet i akvariet (v3.14) ---------------- */
+#btnStash{display:none}
+#akvarium.aq-editing #btnStash{display:inline-flex}
+.stash-list{display:flex;flex-direction:column;gap:8px;margin:10px 0 0}
+.stash-it{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:16px;background:#fff;border:2px solid #b9daee;text-align:left}
+.stash-it.away{background:#e4eef5}
+.stash-it.away .stash-pic{opacity:.45}
+.stash-pic{flex:none;width:63px;height:48px;overflow:hidden;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.stash-pic canvas{width:63px!important;height:auto!important}
+.stash-tx{flex:1;min-width:0}
+.stash-tx b{display:block;font-size:15px;line-height:1.2}
+.stash-tx small{display:block;font-size:12.5px;line-height:1.3;margin-top:2px}
+.stash-tx span{display:block;white-space:nowrap;color:#1467a3;font-weight:800}
+.stash-b{flex:none;width:44px;height:44px;border-radius:50%;font-size:26px;font-weight:900;line-height:1;color:#fff;background:linear-gradient(180deg,#5cc8ff,#1e86d8);box-shadow:0 3px 0 #125a99;touch-action:manipulation}
+.stash-b:disabled{opacity:.3}
+@media (max-width: 350px){.stash-pic{display:none}}
+@media (orientation: landscape) and (max-height: 560px){
+  .modal .stash-list{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 8px;margin-top:6px}
+  .modal .stash-ok{grid-column:1 / -1}
+}

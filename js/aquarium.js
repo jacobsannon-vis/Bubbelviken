@@ -124,10 +124,38 @@ function aqLayer(name, scale, fresh, draw){
 }
 function sandTop(){ return aqH - Math.max(70, aqH*0.13); }
 
+// v3.14: förrådet. save.fish och save.deco är alltid allt man äger. Här sparas bara vad som är undanlagt just nu:
+// antal per fiskart, och varje dekoration för sig (id#nr) så att de som står kvar behåller sina platser.
+function stash(){
+  const ok = o => o && typeof o === 'object' && !Array.isArray(o);
+  if(!ok(save.stash)) save.stash = {};
+  if(!ok(save.stash.fish)) save.stash.fish = {};
+  if(!ok(save.stash.deco)) save.stash.deco = {};
+  return save.stash;
+}
+function ownedOf(kind, it){ return clamp(Math.floor(+save[kind][it.id] || 0), 0, maxOf(it)); }
+function stashedOf(kind, it){
+  const n = ownedOf(kind, it), s = stash()[kind];
+  if(kind === 'fish') return clamp(Math.floor(+s[it.id] || 0), 0, n);
+  let k = 0; for(let i=0;i<n;i++) if(s[it.id + '#' + i]) k++;
+  return k;
+}
+// dir 1 = lägg undan en, -1 = ta fram en
+function moveStash(kind, it, dir){
+  const n = ownedOf(kind, it), k = stashedOf(kind, it), s = stash()[kind];
+  if(k + dir < 0 || k + dir > n) return false;
+  if(kind === 'fish'){ if(k + dir) s[it.id] = k + dir; else delete s[it.id]; }
+  else if(dir > 0){ for(let i=n-1;i>=0;i--) if(!s[it.id + '#' + i]){ s[it.id + '#' + i] = 1; break; } }
+  else { for(let i=0;i<n;i++) if(s[it.id + '#' + i]){ delete s[it.id + '#' + i]; break; } }
+  persist();
+  if(kind === 'fish') syncSwimmers();
+  return true;
+}
+
 function syncSwimmers(){
   // Bygg lista utifrån sparade fiskar
   const want = [];
-  FISH.forEach(f => { const n = save.fish[f.id]||0; for(let i=0;i<n;i++) want.push(f); });
+  FISH.forEach(f => { const n = ownedOf('fish', f) - stashedOf('fish', f); for(let i=0;i<n;i++) want.push(f); });
   // behåll befintliga där det går
   const keep = [];
   const pool = swimmers.slice();
@@ -377,7 +405,7 @@ function decoLayout(){
   return list.map((d, i) => {
     const x = (pos[d.key] != null ? pos[d.key] : (n === 1 ? 0.5 : 0.1 + 0.8 * (i/(n-1)))) * aqW;
     return { id: d.id, key: d.key, x: d.half ? clamp(x, d.half*s, aqW - d.half*s) : x, s }; // breda saker hålls innanför kanten
-  });
+  }).filter(d => !stash().deco[d.key]); // undanlagda sist, så att de andra inte byter plats
 }
 let aqEdit = false, decoDrag = null;
 const aqFloats = []; // små texter som "+1" i akvariet
@@ -386,7 +414,7 @@ function setAqEdit(on){
   $('#akvarium').classList.toggle('aq-editing', on);
   const b = $('#btnAqEdit'); if(b) b.textContent = on ? '✓ Klar' : '✋ Ordna';
   const tip = $('#aqTip');
-  if(on){ tip.textContent = 'Dra dekorationerna dit du vill ha dem'; tip.style.opacity = 1; clearTimeout(tipTimer); }
+  if(on){ tip.textContent = decoLayout().length ? 'Dra dekorationerna dit du vill ha dem' : 'Lägg undan eller ta fram saker i 📦 Förråd'; tip.style.opacity = 1; clearTimeout(tipTimer); }
   else { tip.style.opacity = 0; persist(); setTimeout(() => { tip.textContent = 'Tryck i vattnet för att mata fiskarna'; }, 600); }
 }
 function decoAt(x, y){

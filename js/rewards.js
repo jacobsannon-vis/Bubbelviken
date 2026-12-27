@@ -199,9 +199,29 @@ function levelBoosterReward(level, first){
   return kind === 'hammer' ? '🔨 +1 hammare' : '+5 drag. Finns under brädet!';
 }
 $('#btnAqEdit').addEventListener('click', () => {
-  if(!aqEdit && !decoLayout().length){ toast('Köp dekorationer i butiken först, sedan kan du ordna dem här.'); return; }
   setAqEdit(!aqEdit);
 });
+/* ---------------- Förrådet: lägg undan fiskar och dekorationer (v3.14) ---------------- */
+function openStash(){
+  modal('<h2>Förråd 📦</h2><p>Lägg undan det du inte vill ha framme just nu. Undanlagda fiskar fortsätter att samla mynt.</p><div class="stash-list" id="stashList"></div><div class="row"><button class="btn stash-ok" data-m="close">Klar</button></div>');
+  const list = $('#stashList');
+  [['fish', FISH], ['deco', DECO]].forEach(([kind, items]) => items.forEach(it => {
+    if(!ownedOf(kind, it)) return;
+    const row = document.createElement('div'); row.className = 'stash-it';
+    const pic = document.createElement('div'); pic.className = 'stash-pic'; pic.appendChild(kind === 'fish' ? fishPreview(it) : decoPreview(it.id));
+    const txt = document.createElement('div'); txt.className = 'stash-tx';
+    const btn = (label, aria, dir) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'stash-b'; b.textContent = label; b.setAttribute('aria-label', aria + ' ' + it.name); b.addEventListener('click', () => { if(moveStash(kind, it, dir)){ sfx.swap(); draw(); } }); return b; };
+    const less = btn('−', 'Lägg undan', 1), more = btn('+', 'Ta fram', -1);
+    const draw = () => {
+      const k = stashedOf(kind, it), out = ownedOf(kind, it) - k;
+      txt.innerHTML = '<b>' + it.name + '</b><small>Framme: ' + out + (k ? '<span>I förrådet: ' + k + '</span>' : '') + '</small>';
+      less.disabled = out <= 0; more.disabled = k <= 0; row.classList.toggle('away', out <= 0);
+    };
+    draw(); row.append(pic, txt, less, more); list.appendChild(row);
+  }));
+  $('#modal').scrollTop = 0;
+}
+$('#btnStash').addEventListener('click', openStash);
 /* ---------------- Hjälp i akvariet ---------------- */
 function showAqHelp(){
   if(aqEdit) setAqEdit(false);
@@ -212,7 +232,7 @@ function showAqHelp(){
   modal('<h2>Så funkar akvariet</h2><div class="help-list">' +
     row('', 'Mata fiskarna', 'Tryck i vattnet så faller det mat. Varje tugga ger <b>1 mynt</b>, högst ' + FEED_MAX + ' om dagen. Fiskarna mår bra även om du glömmer.', fed + ' av ' + FEED_MAX + ' i dag') +
     row('<span class="tip-emoji">🐚</span>', 'Hämta mynt', 'Fiskarna samlar mynt åt dig, även när du är borta, i upp till ' + CLAM_MAX_HOURS + ' timmar. Tryck på <b>musslan</b> för att hämta dem. Fler och dyrare fiskar samlar snabbare.') +
-    row('', 'Inred', 'Köp fiskar och dekorationer i <b>🛒 Butik</b>. Tryck på <b>✋ Ordna</b> och dra dekorationerna dit du vill ha dem.') +
+    row('', 'Inred', 'Köp fiskar och dekorationer i <b>🛒 Butik</b>. Tryck på <b>✋ Ordna</b> och dra dekorationerna dit du vill ha dem. I <b>📦 Förråd</b> lägger du undan det du inte vill ha framme.') +
     row('<span class="tip-emoji">🎨</span>', 'Byt tema', 'Ge akvariet ett nytt utseende. Fler teman låses upp när du når nya kapitel.') +
     '</div><div class="row"><button class="btn" data-m="close">Uppfattat!</button></div>');
   const pics = $$('#modal .tip-pic');
