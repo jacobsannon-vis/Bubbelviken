@@ -765,3 +765,16 @@ html.typing,html.typing body{-webkit-user-select:auto;user-select:auto;-webkit-t
 .fb-fix.on{background:#bfdcff;border-radius:3px}
 .fb-undo{position:absolute;z-index:2;max-width:100%;min-height:42px;padding:6px 18px;border-radius:21px;background:#14405f;color:#fff;font-size:17px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 3px 10px rgba(0,30,60,.45);touch-action:manipulation}
 .fb-undo[hidden]{display:none}
+
+/* ---------------- Kapitelskatten (v3.13) ---------------- */
+.btn.gold{background:linear-gradient(180deg,#ffd45e,#f39c12);box-shadow:0 4px 0 #b06a05,0 6px 12px rgba(0,0,0,.25);color:#5a3500;text-shadow:none}
+.chap-nav{flex-wrap:wrap}
+.chap-nav .chap-title{min-width:0;flex:1 1 0;max-width:220px}
+.chap-nav button.chap-chest{width:auto;height:auto;min-height:40px;padding:4px 16px;border-radius:20px;font-size:15px;background:rgba(5,45,85,.55);box-shadow:none;border:2px solid rgba(255,255,255,.55);touch-action:manipulation}
+.chap-nav button.chap-chest.got{border-color:#ffd45e;color:#ffe9a8}
+.chap-nav button.chap-chest.ready{background:linear-gradient(180deg,#ffd45e,#f39c12);border-color:#fff;color:#5a3500;box-shadow:0 0 14px rgba(255,220,100,.9);animation:nextPulse 1.4s ease-in-out infinite}
+.chap-nav button.chest-dot{position:relative}
+.chap-nav button.chest-dot::after{content:'🎁';position:absolute;right:-8px;top:-8px;font-size:18px}
+@media (orientation: portrait){.chap-nav{row-gap:6px}.chap-nav::after{content:'';order:1;flex-basis:100%}.chap-nav button.chap-chest{order:2}}
+@media (orientation: landscape) and (max-height: 560px){.modal .chest-ok,.modal .row .lb-invite:last-child:nth-child(odd){grid-column:1 / -1}}
+@media (prefers-reduced-motion: reduce){.chap-nav button.chap-chest.ready{animation:none}}

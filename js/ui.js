@@ -23,6 +23,7 @@ function renderHome(){
   $('#btnPlay').innerHTML = 'Spela bana <span id="homeLvl">' + lvl + '</span>';
   const fishCount = Object.values(save.fish).reduce((a,b)=>a+b,0);
   const done = Object.values(save.stars).filter(s => s>0).length;
+  $('#btnLevels').textContent = 'Välj bana' + (anyChapChest() ? ' 🎁' : '');
   $('#homeStats').textContent = done + (done === 1 ? ' bana klar · ' : ' banor klara · ') + fishCount + (fishCount===1 ? ' fisk' : ' fiskar') + ' i akvariet';
 }
 // Kapitel om 20 banor. Visar kapitlet med nästa ospelade bana, och man kan bläddra.
@@ -38,6 +39,12 @@ function renderLevels(){
   $('#chapTitle').innerHTML = 'Kapitel ' + (ch+1) + ': ' + chapterName(ch) + '<span class="chap-sub">★ ' + chStars + ' av ' + ((to-from)*3) + '</span>';
   $('#chapPrev').disabled = ch <= 0;
   $('#chapNext').disabled = ch >= maxCh;
+  // en väntande skatt i ett annat kapitel syns som en prick på pilen dit
+  let before = false, after = false;
+  for(let k=0;k<=maxCh;k++) if(chapChestReady(k)){ if(k < ch) before = true; else if(k > ch) after = true; }
+  $('#chapPrev').classList.toggle('chest-dot', before);
+  $('#chapNext').classList.toggle('chest-dot', after);
+  renderChapChest(ch);
   // v3.3: banorna ligger längs en slingrande stig under vattnet, bana 1 längst ner
   const grid = $('#lvlGrid'); grid.innerHTML = ''; grid.className = 'lvl-map';
   const T = THEMES[ch % THEMES.length];
@@ -109,6 +116,7 @@ $('#modal').addEventListener('click', e => {
   if(m === 'next') startLevel(Math.min(G.level+1, LEVEL_COUNT-1));
   else if(m === 'retry') startLevel(G.level);
   else if(m === 'aq' || m === 'levels'){ if(G && G.out) clearActiveGame(); show(m === 'aq' ? 'akvarium' : 'levels'); }
+  else if(m === 'chest'){ viewChapter = Math.floor(G.level / CHAPTER); show('levels'); }
   else if(m === 'topplista'){ lbTab = 'level'; show('topplista'); }
   else if(m === 'quit'){ if(G) G.over = true; clearActiveGame(); show('levels'); }
   else if(m === 'export'){ openExport(); }
