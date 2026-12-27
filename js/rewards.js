@@ -106,6 +106,47 @@ function claimDailyGift(){
   if(current === 'home') renderHome();
 }
 
+/* ---------------- Kapitelskatten: alla stjärnor på alla banor i ett kapitel (v3.13) ---------------- */
+const CHAP_CHEST = {coins: 300, hammer: 1, moves5: 1};
+function chapClaims(){
+  if(!save.chapChest || typeof save.chapChest !== 'object' || Array.isArray(save.chapChest)) save.chapChest = {};
+  return save.chapChest;
+}
+function chapFull(ch){
+  const from = ch * CHAPTER, to = Math.min(LEVEL_COUNT, from + CHAPTER);
+  for(let i=from;i<to;i++) if(!(save.stars[i] >= 3)) return false;
+  return to > from;
+}
+function chapChestReady(ch){ return !chapClaims()[ch] && chapFull(ch); }
+function anyChapChest(){
+  for(let ch=0; ch * CHAPTER < Math.min(save.unlocked, LEVEL_COUNT); ch++) if(chapChestReady(ch)) return true;
+  return false;
+}
+function renderChapChest(ch){
+  const b = $('#chapChest'), ready = chapChestReady(ch), got = !!chapClaims()[ch];
+  b.className = 'chap-chest' + (ready ? ' ready' : got ? ' got' : '');
+  b.textContent = ready ? '🎁 Hämta skatten!' : got ? '🏆 Alla stjärnor!' : '🎁 Alla ★ ger en skatt';
+}
+function claimChapChest(ch){
+  if(!chapChestReady(ch)) return;
+  rwEnsure();
+  chapClaims()[ch] = 1;
+  save.coins += CHAP_CHEST.coins; save.boosters.hammer += CHAP_CHEST.hammer; save.boosters.moves5 += CHAP_CHEST.moves5;
+  persist(); updateCoins(); sfx.win(); fxConfetti();
+  modal('<h2>Skatten är din! 🎁</h2><p>Du har alla stjärnor i <b>' + chapterName(ch) + '</b>.</p>' +
+    '<div class="reward"><span class="coin"></span>+' + CHAP_CHEST.coins + ' mynt</div><div class="reward" style="font-size:18px">🔨 +1 hammare och +5 drag</div>' +
+    '<div class="row"><button class="btn chest-ok" data-m="close">Härligt!</button></div>');
+  renderLevels();
+}
+$('#chapChest').addEventListener('click', () => {
+  const ch = viewChapter;
+  if(chapChestReady(ch)){ claimChapChest(ch); return; }
+  if(chapClaims()[ch]){ toast('Du har redan hämtat skatten här. Snyggt!'); return; }
+  let left = 0; const from = ch * CHAPTER;
+  for(let i=from;i<Math.min(LEVEL_COUNT, from + CHAPTER);i++) if(!(save.stars[i] >= 3)) left++;
+  toast('Få 3 ★ på alla banor här så får du en skatt. ' + left + (left === 1 ? ' bana' : ' banor') + ' kvar.');
+});
+
 /* ---------------- Hjälpmedel ---------------- */
 function renderBoosters(){
   rwEnsure();

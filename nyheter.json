@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.13",
+    "datum": "2026-12-27",
+    "nyheter": [
+      "Spela igen direkt när du klarat en bana, om du vill försöka få alla tre stjärnorna. Önskat av spelare.",
+      "Få tre stjärnor på alla banor i ett kapitel så väntar en skatt på bankartan. Har du redan klarat det ligger skatten där nu. Önskat av spelare."
+    ]
+  },
+  {
     "version": "3.12",
     "datum": "2026-12-26",
     "liten": true,
