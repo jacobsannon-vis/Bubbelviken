@@ -35,11 +35,12 @@ function renderShop(){
   const items = shopTab === 'fish' ? FISH : DECO;
   items.slice().sort((a, b) => a.price - b.price).forEach(it => {
     const owned = shopTab === 'fish' ? (save.fish[it.id]||0) : (save.deco[it.id]||0);
+    const away = stashedOf(shopTab, it);
     const row = document.createElement('div'); row.className = 'item';
     const pic = document.createElement('div'); pic.className = 'pic';
     pic.appendChild(shopTab === 'fish' ? fishPreview(it) : decoPreview(it.id));
     const info = document.createElement('div');
-    info.innerHTML = '<div class="nm">' + it.name + '</div><div class="ds">' + it.desc + '</div>' + (owned ? '<div class="ds" style="color:#2a8a2a;font-weight:800">I akvariet: ' + owned + '</div>' : '');
+    info.innerHTML = '<div class="nm">' + it.name + '</div><div class="ds">' + it.desc + '</div>' + (owned ? '<div class="ds" style="color:#2a8a2a;font-weight:800">Du har: ' + owned + (away ? ' (' + away + ' i förrådet)' : '') + '</div>' : '');
     const act = document.createElement('div'); act.className = 'act';
     const full = directPrice(it);
     if(it.price === 0 && shopTab === 'fish'){
