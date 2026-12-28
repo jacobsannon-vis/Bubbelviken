@@ -39,7 +39,7 @@ function lbTank(){
   const add = (it, n) => { n = clamp(Math.floor(+n || 0), 0, maxOf(it)); if(n) aq += 50 + n * (10 + Math.round(it.price / 10)); return n; };
   FISH.forEach(f => { fish += add(f, save.fish[f.id]); });
   DECO.forEach(d => { deco += add(d, save.deco[d.id]); });
-  return { aq, fish, deco };
+  return { aq: Math.min(aq, 5000), fish, deco }; // 5000 är gränsen i firestore.rules
 }
 
 /* Nätverk. Tjänstens REST-gränssnitt används direkt, så inget bibliotek behöver laddas. */

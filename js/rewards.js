@@ -8,7 +8,7 @@ function rwEnsure(){
   if(!save.gift || typeof save.gift !== 'object') save.gift = {day: '', streak: 0};
   if(!save.feed || typeof save.feed !== 'object') save.feed = {day: '', n: 0};
   if(!save.decoPos || typeof save.decoPos !== 'object') save.decoPos = {};
-  if(!(save.clamAt > 0)) save.clamAt = Date.now();
+  if(!(save.clamAt > 0) || save.clamAt > Date.now()) save.clamAt = Date.now();
 }
 function dayStr(d){ d = d || new Date(); return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate(); }
 
