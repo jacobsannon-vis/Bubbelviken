@@ -9,7 +9,7 @@ function show(name){
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === name));
   try{ ['home','levels','game','akvarium','shop','sudoku','topplista'].forEach(n => $('#app').classList.toggle('land-' + n, n === name)); }catch(e){}
   if(name !== 'akvarium' && typeof aqEdit !== 'undefined' && aqEdit) setAqEdit(false);
-  if(name === 'akvarium'){ startAq(); showAqTip(); renderClam(); setTimeout(aqIntro, 500); } else stopAq();
+  if(name === 'akvarium'){ startAq(); showAqTip(); renderClam(); renderAqHead(); setTimeout(aqIntro, 500); } else stopAq();
   if(name === 'game') gameBgStart(); else gameBgStop();
   if(name === 'home') setTimeout(homePopups, 500);
   if(name === 'home') renderHome();
@@ -21,10 +21,10 @@ function show(name){
 function renderHome(){
   const lvl = Math.min(save.unlocked, LEVEL_COUNT);
   $('#btnPlay').innerHTML = 'Spela bana <span id="homeLvl">' + lvl + '</span>';
-  const fishCount = Object.values(save.fish).reduce((a,b)=>a+b,0);
+  const tanks = openTanks(), ready = tanks.filter(k => tankStars(k) >= 3).length, next = THEMES.find(T => !themeUnlocked(T));
   const done = Object.values(save.stars).filter(s => s>0).length;
   $('#btnLevels').textContent = 'Välj bana' + (anyChapChest() ? ' 🎁' : '');
-  $('#homeStats').textContent = done + (done === 1 ? ' bana klar · ' : ' banor klara · ') + fishCount + (fishCount===1 ? ' fisk' : ' fiskar') + ' i akvariet';
+  $('#homeStats').textContent = done + (done === 1 ? ' bana klar · ' : ' banor klara · ') + ready + ' av ' + THEMES.length + ' akvarier klara' + (next ? '\nNästa akvarium öppnas vid bana ' + tankLevel(next) : '');
 }
 // Kapitel om 20 banor. Visar kapitlet med nästa ospelade bana, och man kan bläddra.
 const CHAPTER_NAMES = ['Grunda viken','Tångskogen','Korallrevet','Sjunkna skeppet','Pärlgrottan','Kelpklippan','Månljusbukten','Djuphavsdalen','Isfjorden','Vulkanbubblorna'];
@@ -116,6 +116,8 @@ $('#modal').addEventListener('click', e => {
   if(m === 'next') startLevel(Math.min(G.level+1, LEVEL_COUNT-1));
   else if(m === 'retry') startLevel(G.level);
   else if(m === 'aq' || m === 'levels'){ if(G && G.out) clearActiveGame(); show(m === 'aq' ? 'akvarium' : 'levels'); }
+  else if(m.indexOf('aq:') === 0){ save.aqTheme = m.slice(3); persist(); swimmers.length = 0; show('akvarium'); }
+  else if(m === 'aqstars'){ checkTankStars(); }
   else if(m === 'chest'){ viewChapter = Math.floor(G.level / CHAPTER); show('levels'); }
   else if(m === 'topplista'){ lbTab = 'level'; show('topplista'); }
   else if(m === 'quit'){ if(G) G.over = true; clearActiveGame(); show('levels'); }
