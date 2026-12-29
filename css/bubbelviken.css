@@ -827,3 +827,4 @@ html.typing,html.typing body{-webkit-user-select:auto;user-select:auto;-webkit-t
 #game .hud-moves{font-size:28px;line-height:1}
 .btn.danger{background:linear-gradient(180deg,#ff8a80,#e0463a);box-shadow:0 4px 0 #9c241b}
 .help-stars{color:#f5a800;font-size:22px;letter-spacing:-1px}
+.mv-end{flex-wrap:wrap} /* knapparna i Slut på drag bryts till två rader i stället för att klippas */
