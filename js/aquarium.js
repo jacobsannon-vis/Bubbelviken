@@ -30,7 +30,7 @@ const DECO = [
   {id:'stjarnsten', name:'Stjärnklippan', price:300, desc:'En klippa där sjöstjärnor vilar.'},
   {id:'fyr', name:'Undervattensfyr', price:560, desc:'En liten fyr med roterande ljus.'},
   {id:'dykartrio', name:'Dykartrion', price:650, desc:'Tre dykare som dansar på botten.', max:1, half:50},
-  // Med allt i max blir det cirka 4850 akvariepoäng, och lbTank (leaderboard.js) klipper vid 5000. Höj gränsen där innan fler sorter läggs till, men först när Jacob har publicerat de höjda reglerna (100000) i Firebase.
+  // Ett fullt akvarium ger cirka 4850 akvariepoäng, och alla akvarier läggs ihop. Topplistans regler tillåter högst 100000 (firestore.rules).
   {id:'algras', name:'Ålgräs', price:50, desc:'Kort gräs som vajar i en tät tuva.'},
   {id:'hjarnkorall', name:'Hjärnkorall', price:90, desc:'Rund korall med slingrande fåror.'},
   {id:'kelp', name:'Jättekelp', price:150, desc:'Högt sjögräs med små luftblåsor.', tall:155},
@@ -39,7 +39,7 @@ const DECO = [
 const MAX_PER_KIND = 3;
 function maxOf(it){ return it.max || MAX_PER_KIND; } // vissa saker finns bara i ett exemplar
 
-// v3.2: akvarieteman, ett nytt för varje kapitel man når
+// v3.16: varje tema är ett eget akvarium med egna fiskar och dekorationer. Ett nytt öppnas för varje kapitel man når.
 const THEMES = [
   {id:'vik', name:'Grunda viken', ch:0, water:['#72e4ff','#38bde9','#1584c4','#0b5490','#073968'], sil:'rgba(7,58,98,0.38)', weed:'rgba(12,92,126,0.34)', sandBack:['#d8ba7c','#b5904e'], sand:['#f5dfa9','#e4c786','#c69f59'], extra:null},
   {id:'tang', name:'Tångskogen', ch:1, water:['#9af2dc','#4fd0b0','#1d9a8c','#0d6466','#06404a'], sil:'rgba(6,70,60,0.42)', weed:'rgba(20,110,70,0.5)', sandBack:['#cdb47a','#a48a4c'], sand:['#eed9a0','#d9bd7c','#b8954f'], extra:'kelp'},
@@ -49,6 +49,27 @@ const THEMES = [
 ];
 function themeUnlocked(T){ return (save.unlocked || 1) > T.ch * CHAPTER; }
 function curTheme(){ return THEMES.find(T => T.id === save.aqTheme && themeUnlocked(T)) || THEMES[0]; }
+const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+// Akvariets innehåll: {fish, deco, stash, decoPos, star}. Det första är save självt, så att äldre sparningar fungerar som de är.
+function tankOf(T){
+  if(T === THEMES[0]) return save;
+  if(!isObj(save.tanks)) save.tanks = {};
+  let k = save.tanks[T.id];
+  if(!isObj(k)) k = save.tanks[T.id] = {};
+  if(!isObj(k.fish)) k.fish = {};
+  if(!isObj(k.deco)) k.deco = {};
+  if(!k.fish.solfenan) k.fish.solfenan = 1; // en Solfena flyttar in gratis
+  return k;
+}
+function curTank(){ return tankOf(curTheme()); }
+function openTanks(){ return THEMES.filter(themeUnlocked).map(tankOf); }
+// Målet: antal olika sorter som ger första, andra och tredje stjärnan. Tre stjärnor = klart.
+const TANK_GOALS = [10, 18, 25];
+function tankKinds(k){
+  return FISH.filter(f => k.fish[f.id] > 0).length + DECO.filter(d => k.deco[d.id] > 0).length;
+}
+// En stjärna försvinner aldrig, även om målen skulle ändras.
+function tankStars(k){ const n = tankKinds(k); return Math.max(clamp(Math.floor(+k.star || 0), 0, 3), TANK_GOALS.filter(g => n >= g).length); }
 function drawThemeBack(T, st, t){
   if(!T.extra) return;
   ctx.save();
@@ -129,16 +150,16 @@ function aqLayer(name, scale, fresh, draw){
 }
 function sandTop(){ return aqH - Math.max(70, aqH*0.13); }
 
-// v3.14: förrådet. save.fish och save.deco är alltid allt man äger. Här sparas bara vad som är undanlagt just nu:
+// v3.14: förrådet, ett per akvarium. fish och deco är alltid allt man äger i akvariet. Här sparas bara vad som är undanlagt just nu:
 // antal per fiskart, och varje dekoration för sig (id#nr) så att de som står kvar behåller sina platser.
 function stash(){
-  const ok = o => o && typeof o === 'object' && !Array.isArray(o);
-  if(!ok(save.stash)) save.stash = {};
-  if(!ok(save.stash.fish)) save.stash.fish = {};
-  if(!ok(save.stash.deco)) save.stash.deco = {};
-  return save.stash;
+  const k = curTank();
+  if(!isObj(k.stash)) k.stash = {};
+  if(!isObj(k.stash.fish)) k.stash.fish = {};
+  if(!isObj(k.stash.deco)) k.stash.deco = {};
+  return k.stash;
 }
-function ownedOf(kind, it){ return clamp(Math.floor(+save[kind][it.id] || 0), 0, maxOf(it)); }
+function ownedOf(kind, it){ return clamp(Math.floor(+curTank()[kind][it.id] || 0), 0, maxOf(it)); }
 function stashedOf(kind, it){
   const n = ownedOf(kind, it), s = stash()[kind];
   if(kind === 'fish') return clamp(Math.floor(+s[it.id] || 0), 0, n);
@@ -445,12 +466,12 @@ function drawDeco(c, id, x, base, s, t){
   c.restore();
 }
 
-// v3.1: dekorationerna kan flyttas. Sparad plats = andel av akvariets bredd (save.decoPos['id#nr']).
+// v3.1: dekorationerna kan flyttas. Sparad plats = andel av akvariets bredd (akvariets decoPos['id#nr']).
 function decoLayout(){
   const list = [];
-  DECO.forEach(d => { const n = Math.min(save.deco[d.id]||0, maxOf(d)); for(let i=0;i<n;i++) list.push({id: d.id, key: d.id + '#' + i, half: d.half || 0, tall: d.tall || 110}); });
+  DECO.forEach(d => { const n = ownedOf('deco', d); for(let i=0;i<n;i++) list.push({id: d.id, key: d.id + '#' + i, half: d.half || 0, tall: d.tall || 110}); });
   const n = list.length;
-  const pos = save.decoPos || {};
+  const pos = curTank().decoPos || {};
   const s = clamp(aqW/390, 0.8, 1.3);
   return list.map((d, i) => {
     const x = (pos[d.key] != null ? pos[d.key] : (n === 1 ? 0.5 : 0.1 + 0.8 * (i/(n-1)))) * aqW;
@@ -763,8 +784,9 @@ aq.addEventListener('pointermove', e => {
   if(!aqEdit || !decoDrag) return;
   const r = aq.getBoundingClientRect();
   const x = e.clientX - r.left;
-  if(!save.decoPos) save.decoPos = {};
-  save.decoPos[decoDrag.key] = clamp((x - decoDrag.dx) / Math.max(1, aqW), 0.06, 0.94);
+  const k = curTank();
+  if(!isObj(k.decoPos)) k.decoPos = {};
+  k.decoPos[decoDrag.key] = clamp((x - decoDrag.dx) / Math.max(1, aqW), 0.06, 0.94);
 });
 function endDecoDrag(){ if(decoDrag){ decoDrag = null; persist(); } }
 aq.addEventListener('pointerup', endDecoDrag);

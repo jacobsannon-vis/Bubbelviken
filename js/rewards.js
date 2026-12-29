@@ -16,7 +16,7 @@ function dayStr(d){ d = d || new Date(); return d.getFullYear() + '-' + (d.getMo
 const CLAM_MAX_HOURS = 6;
 function fishRatePerHour(){
   let r = 0;
-  FISH.forEach(f => { r += (save.fish[f.id] || 0) * (1 + f.price / 100); });
+  openTanks().forEach(k => FISH.forEach(f => { r += (k.fish[f.id] || 0) * (1 + f.price / 100); })); // fiskarna i alla akvarier samlar
   return r;
 }
 function clamCoins(){
@@ -226,46 +226,81 @@ $('#btnStash').addEventListener('click', openStash);
 function showAqHelp(){
   if(aqEdit) setAqEdit(false);
   rwEnsure();
-  save.seenTips = save.seenTips || {}; save.seenTips.akvarium = 1; persist();
+  save.seenTips = save.seenTips || {}; save.seenTips.akvarier = 1; persist();
   const fed = save.feed.day === dayStr() ? save.feed.n : 0;
   const row = (pic, title, text, extra) => '<div class="help-row"><div class="tip-pic">' + pic + '</div><div><b class="help-t">' + title + (extra ? ' <span>' + extra + '</span>' : '') + '</b><p>' + text + '</p></div></div>';
-  modal('<h2>Så funkar akvariet</h2><div class="help-list">' +
+  modal('<h2>Så funkar akvarierna</h2><div class="help-list">' +
+    row('<span class="tip-emoji">⭐</span>', 'Målet', 'Fyll akvariet med olika sorters fiskar och dekorationer. Vid ' + TANK_GOALS[0] + ', ' + TANK_GOALS[1] + ' och ' + TANK_GOALS[2] + ' sorter får du en stjärna och en belöning. Med tre stjärnor är det klart.') +
+    row('<span class="tip-emoji">🐠</span>', 'Fler akvarier', 'Du kan få ' + THEMES.length + ' akvarier. Ett nytt öppnas var ' + CHAPTER + ':e bana och inreds för sig. Tryck på <b>namnet högst upp</b> för att byta.') +
     row('', 'Mata fiskarna', 'Tryck i vattnet så faller det mat. Varje tugga ger <b>1 mynt</b>, högst ' + FEED_MAX + ' om dagen. Fiskarna mår bra även om du glömmer.', fed + ' av ' + FEED_MAX + ' i dag') +
-    row('<span class="tip-emoji">🐚</span>', 'Hämta mynt', 'Fiskarna samlar mynt åt dig, även när du är borta, i upp till ' + CLAM_MAX_HOURS + ' timmar. Tryck på <b>musslan</b> för att hämta dem. Fler och dyrare fiskar samlar snabbare.') +
+    row('<span class="tip-emoji">🐚</span>', 'Hämta mynt', 'Fiskarna samlar mynt åt dig, även när du är borta, i upp till ' + CLAM_MAX_HOURS + ' timmar. Tryck på <b>musslan</b> för att hämta dem. Fler och dyrare fiskar samlar snabbare, och alla akvarier räknas.') +
     row('', 'Inred', 'Köp fiskar och dekorationer i <b>🛒 Butik</b>. Tryck på <b>✋ Ordna</b> och dra dekorationerna dit du vill ha dem. I <b>📦 Förråd</b> lägger du undan det du inte vill ha framme.') +
-    row('<span class="tip-emoji">🎨</span>', 'Byt tema', 'Ge akvariet ett nytt utseende. Fler teman låses upp när du når nya kapitel.') +
-    '</div><div class="row"><button class="btn" data-m="close">Uppfattat!</button></div>');
+    '</div><div class="row"><button class="btn" data-m="aqstars">Uppfattat!</button></div>');
   const pics = $$('#modal .tip-pic');
-  pics[0].appendChild(fishPreview(FISH.find(f => save.fish[f.id]) || FISH[0]));
-  pics[2].appendChild(decoPreview('slott'));
+  pics[2].appendChild(fishPreview(FISH.find(f => curTank().fish[f.id]) || FISH[0]));
+  pics[4].appendChild(decoPreview('slott'));
   $('#modal').scrollTop = 0;
 }
 // Visas av sig själv första gången man öppnar akvariet, men aldrig ovanpå en annan ruta.
 function aqIntro(){
-  if(current !== 'akvarium' || (save.seenTips && save.seenTips.akvarium) || $('#modalBg').classList.contains('show')) return;
+  if(current !== 'akvarium' || $('#modalBg').classList.contains('show')) return;
+  if(save.seenTips && save.seenTips.akvarier){ checkTankStars(); return; }
   showAqHelp();
 }
 $('#btnAqHelp').addEventListener('click', showAqHelp);
-/* ---------------- Akvarieteman ---------------- */
+/* ---------------- Flera akvarier och deras mål (v3.16) ---------------- */
+const TANK_REWARDS = [{coins: 100}, {coins: 250, hammer: 1}, {coins: 600, hammer: 1, moves5: 1}];
+function tankLevel(T){ return T.ch * CHAPTER + 1; } // banan som öppnar akvariet
+function starRow(n){ return '<span class="tk-stars" role="img" aria-label="' + n + ' av 3 stjärnor">' + [0,1,2].map(i => '<i class="' + (i < n ? 'on' : '') + '">★</i>').join('') + '</span>'; }
+function tankGoalText(k){
+  const n = tankKinds(k), s = tankStars(k);
+  return s >= 3 ? 'Klart! ' + n + ' sorter' : n + ' av ' + TANK_GOALS[s] + ' sorter till ' + ['första', 'andra', 'tredje'][s] + ' ★';
+}
+function renderAqHead(){
+  const k = curTank();
+  $('#aqHead').innerHTML = '<b>' + curTheme().name + '</b><small>' + starRow(tankStars(k)) + ' ' + tankKinds(k) + (tankStars(k) >= 3 ? ' sorter' : ' av ' + TANK_GOALS[tankStars(k)] + ' sorter') + '</small>';
+}
+// Delar ut belöningen för nya stjärnor i akvariet som visas. Varje stjärna ger belöning en gång.
+function checkTankStars(){
+  const k = curTank(), had = clamp(Math.floor(+k.star || 0), 0, 3), now = tankStars(k);
+  if(now <= had) return false;
+  rwEnsure();
+  const sum = {coins: 0, hammer: 0, moves5: 0};
+  for(let i=had;i<now;i++) for(const p in sum) sum[p] += TANK_REWARDS[i][p] || 0;
+  k.star = now; save.coins += sum.coins; save.boosters.hammer += sum.hammer; save.boosters.moves5 += sum.moves5;
+  persist(); updateCoins(); sfx.win(); fxConfetti();
+  if(current === 'shop') renderShop(); else renderAqHead();
+  const next = THEMES.find(T => !themeUnlocked(T));
+  modal('<h2>' + (now >= 3 ? curTheme().name + ' är klart!' : 'Ny stjärna till ' + curTheme().name + '!') + '</h2><div class="tk-big">' + starRow(now) + '</div>' +
+    '<p>Du har ' + tankKinds(k) + ' olika sorter här.</p><div class="reward">' + giftLabel(sum) + '</div>' +
+    '<p>' + (now < 3 ? 'Nästa stjärna får du vid ' + TANK_GOALS[now] + ' sorter.' : openTanks().some(x => tankStars(x) < 3) ? 'Fortsätt med ett av dina andra akvarier.' : next ? 'Nästa akvarium, ' + next.name + ', öppnas vid bana ' + tankLevel(next) + '.' : 'Alla akvarier är klara. Vilken samling!') + '</p>' +
+    '<div class="row"><button class="btn chest-ok" data-m="close">Härligt!</button></div>');
+  return true;
+}
 function openThemes(){
   const cur = curTheme().id;
-  let h = '<h2>Välj tema</h2><p>Nya teman låses upp när du når nästa kapitel.</p><div class="theme-list">';
+  let h = '<h2>Dina akvarier</h2><p>Fyll varje akvarium med olika fiskar och dekorationer. Med <b>' + TANK_GOALS[2] + ' sorter</b> får det tre stjärnor och är klart.</p><div class="theme-list">';
   THEMES.forEach(T => {
-    const ok = themeUnlocked(T);
+    const ok = themeUnlocked(T), k = ok ? tankOf(T) : null;
     const sw = 'background:linear-gradient(180deg,' + T.water[0] + ',' + T.water[2] + ' 60%,' + T.water[4] + ' 85%,' + T.sand[1] + ' 86%)';
-    h += '<button type="button" class="theme-it' + (T.id === cur ? ' on' : '') + (ok ? '' : ' locked') + '" data-m="theme:' + T.id + '"><span class="th-sw" style="' + sw + '"></span><span class="th-nm">' + T.name + '</span><span class="th-st">' + (T.id === cur ? '✓ Valt' : ok ? 'Välj' : '🔒 Kapitel ' + (T.ch + 1)) + '</span></button>';
+    h += '<button type="button" class="theme-it' + (T.id === cur ? ' on' : '') + (ok ? '' : ' locked') + '" data-m="theme:' + T.id + '"><span class="th-sw" style="' + sw + '"></span><span class="th-nm">' + T.name +
+      '<small>' + (ok ? tankGoalText(k) : '🔒 Öppnas vid bana ' + tankLevel(T)) + '</small></span><span class="th-st">' + (ok ? starRow(tankStars(k)) : '') + (T.id === cur ? 'Här är du' : '') + '</span></button>';
   });
-  modal(h + '</div><div class="row"><button class="btn" data-m="close">Klar</button></div>');
+  modal(h + '</div><div class="row"><button class="btn chest-ok" data-m="close">Stäng</button></div>');
+  $('#modal').scrollTop = 0;
 }
 function pickTheme(id){
   const T = THEMES.find(x => x.id === id); if(!T) return;
-  if(!themeUnlocked(T)){ toast('Nå kapitel ' + (T.ch + 1) + ' för att låsa upp ' + T.name); return; }
-  save.aqTheme = id; persist(); sfx.buy(); toast('Nytt tema: ' + T.name);
+  if(!themeUnlocked(T)){ toast(T.name + ' öppnas vid bana ' + tankLevel(T)); return; }
+  if(T === curTheme()) return;
+  save.aqTheme = id; persist(); sfx.blub();
+  swimmers.length = 0; bits.length = 0; syncSwimmers(); aqLayerN = 0; renderAqHead();
+  toast('Välkommen till ' + T.name + '!');
+  setTimeout(() => { if(current === 'akvarium' && !$('#modalBg').classList.contains('show')) checkTankStars(); }, 600);
 }
-$('#btnTheme').addEventListener('click', () => { if(aqEdit) setAqEdit(false); openThemes(); });
-// Text till vinstrutan när ett nytt tema låses upp
-function themeUnlockText(prevUnlocked){
-  const T = THEMES.find(x => x.ch > 0 && prevUnlocked <= x.ch * CHAPTER && themeUnlocked(x));
-  return T ? '🎨 Nytt akvarietema: ' + T.name + '!' : '';
+['#btnTheme', '#aqHead'].forEach(q => $(q).addEventListener('click', () => { if(aqEdit) setAqEdit(false); openThemes(); }));
+// Akvariet som öppnades av den senaste vinsten, om något
+function tankUnlockedSince(prevUnlocked){
+  return THEMES.find(x => x.ch > 0 && prevUnlocked <= x.ch * CHAPTER && themeUnlocked(x));
 }
 rwEnsure();

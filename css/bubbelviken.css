@@ -802,3 +802,21 @@ html.typing,html.typing body{-webkit-user-select:auto;user-select:auto;-webkit-t
   .modal .stash-list{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 8px;margin-top:6px}
   .modal .stash-ok{grid-column:1 / -1}
 }
+
+/* v3.16: flera akvarier med mål */
+.aq-head{background:none;border:0;color:#fff;font-family:inherit;padding:2px 4px;min-height:44px;line-height:1.1;touch-action:manipulation}
+.aq-head b{display:block;overflow:hidden;text-overflow:ellipsis}
+.aq-head small{display:block;font-size:13px;font-weight:800;white-space:nowrap}
+.tk-stars{white-space:nowrap}
+.tk-stars i{font-style:normal;color:rgba(120,150,175,.55);text-shadow:none}
+.aq-head .tk-stars i{color:rgba(255,255,255,.45)}
+.tk-stars i.on,.aq-head .tk-stars i.on{color:#ffc928;text-shadow:0 1px 0 #a86a00}
+.tk-big{font-size:46px;line-height:1.1;text-align:center}
+.th-nm small{display:block;font-size:13px;font-weight:700;opacity:.8}
+.th-st{text-align:right}
+.th-st .tk-stars{display:block;font-size:18px}
+.shop-tank{background:rgba(5,45,85,.6);color:#fff;border-radius:14px;padding:7px 12px;font-size:14px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px}
+.shop-tank span{font-weight:800}
+#homeStats{white-space:pre-line}
+@media (orientation: portrait){.aq-top .aq-head{font-size:17px}}
+@media (max-width: 374px){#btnTheme{display:none}.aq-top .aq-head{font-size:16px}.aq-head small{font-size:12px}} /* smal skärm: namnet öppnar samma ruta */

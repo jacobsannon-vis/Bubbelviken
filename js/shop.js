@@ -37,12 +37,13 @@ function renderShop(){
   const credTxt = cred === 1 ? '1 rabattköp' : cred + ' rabattköp';
   const hasWip = save.sudoku && save.sudoku.grid.some((v,i)=>!save.sudoku.puzzle[i] && v);
   bar.innerHTML = '<div class="txt"><b>Köp direkt med mynt</b>, eller <b>lös ett sudoku</b> så får du ett rabattköp till <b>halva priset</b>.<div class="sb-stat"><span>Du har: <span class="coin sm"></span> ' + save.coins + ' mynt</span><span>·</span><span>' + (cred > 0 ? '🔓 ' : '🔒 ') + credTxt + '</span></div></div><button class="btn small blue" id="btnSudoku">' + (hasWip ? 'Fortsätt sudoku' : 'Lös sudoku') + '</button>';
+  $('#shopTank').innerHTML = '<div>Du handlar till <b>' + curTheme().name + '</b></div><span>' + tankGoalText(curTank()) + '</span>';
   const sale = $('#shopSale'); sale.hidden = !saleOn();
   sale.innerHTML = '🏷️ <b>Mellandagsrea!</b> ' + SALE_PERCENT + ' % på alla dekorationer till och med 3 januari.';
   const list = $('#shopList'); list.innerHTML = '';
   const items = shopTab === 'fish' ? FISH : DECO;
   items.slice().sort((a, b) => a.price - b.price).forEach(it => {
-    const owned = shopTab === 'fish' ? (save.fish[it.id]||0) : (save.deco[it.id]||0);
+    const owned = shopTab === 'fish' ? (curTank().fish[it.id]||0) : (curTank().deco[it.id]||0);
     const away = stashedOf(shopTab, it);
     const row = document.createElement('div'); row.className = 'item';
     const pic = document.createElement('div'); pic.className = 'pic';
@@ -80,7 +81,7 @@ $('#shopList').addEventListener('click', e => {
   const b = e.target.closest('[data-buy]'); if(!b) return;
   const id = b.dataset.buy;
   const it = (shopTab === 'fish' ? FISH : DECO).find(x => x.id === id);
-  const store = shopTab === 'fish' ? save.fish : save.deco;
+  const store = shopTab === 'fish' ? curTank().fish : curTank().deco;
   const useCredit = b.dataset.mode === 'sudoku' && save.sudokuCredits > 0;
   if(!it) return;
   const cost = useCredit ? salePrice(it) : directPrice(it);
@@ -90,8 +91,9 @@ $('#shopList').addEventListener('click', e => {
   if(useCredit) save.sudokuCredits--;
   save.purchases = (save.purchases||0) + 1;
   persist(); updateCoins(); sfx.buy();
-  toast(it.name + ' flyttar in i akvariet!' + (useCredit && !save.sudokuCredits ? ' Lös ett nytt sudoku för nästa rabattköp.' : ''));
+  toast(it.name + ' flyttar in i ' + curTheme().name + '!' + (useCredit && !save.sudokuCredits ? ' Lös ett nytt sudoku för nästa rabattköp.' : ''));
   renderShop();
+  checkTankStars();
 });
 $$('.tab').forEach(t => t.addEventListener('click', () => { shopTab = t.dataset.tab; renderShop(); const sc = $('#shopScroll'); if(sc) sc.scrollTop = 0; }));
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && current === 'shop') renderShop(); }); // nytt datum kan ge nya priser

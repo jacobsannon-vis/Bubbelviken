@@ -37,9 +37,11 @@ function lbMine(){
 function lbTank(){
   let aq = 0, fish = 0, deco = 0;
   const add = (it, n) => { n = clamp(Math.floor(+n || 0), 0, maxOf(it)); if(n) aq += 50 + n * (10 + Math.round(it.price / 10)); return n; };
-  FISH.forEach(f => { fish += add(f, save.fish[f.id]); });
-  DECO.forEach(d => { deco += add(d, save.deco[d.id]); });
-  return { aq: Math.min(aq, 5000), fish, deco }; // firestore.rules tillåter 100000, men höj inte här förrän de reglerna är publicerade i Firebase
+  openTanks().forEach(k => { // varje akvarium räknas för sig och läggs ihop
+    FISH.forEach(f => { fish += add(f, k.fish[f.id]); });
+    DECO.forEach(d => { deco += add(d, k.deco[d.id]); });
+  });
+  return { aq: Math.min(aq, 100000), fish: Math.min(fish, 2000), deco: Math.min(deco, 2000) }; // gränserna i firestore.rules
 }
 
 /* Nätverk. Tjänstens REST-gränssnitt används direkt, så inget bibliotek behöver laddas. */
@@ -128,14 +130,23 @@ function lbUpload(){
   $('#lbName').blur();
   return lbRun('Laddar upp…', async () => {
     const token = await lbSignIn(true);
-    const m = lbMine();
+    let m = lbMine();
     const put = keys => lbPost(':commit', { writes: [{
       update: { name: lbDocs() + '/topplista/' + lb.uid, fields:
         keys.reduce((o, k) => { o[k] = { integerValue: String(m[k]) }; return o; }, { name: { stringValue: name } }) },
       updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }]
     }] }, token);
     let tank = true;
-    try{ await put(['level', 'stars', 'sudoku', 'aq', 'fish', 'deco']); }
+    const all = ['level', 'stars', 'sudoku', 'aq', 'fish', 'deco'];
+    try{
+      try{ await put(all); }
+      catch(e){
+        // 403 kan bero på att reglerna i Firebase har kvar de lägre gränserna från före v3.16. Prova då med dem.
+        const low = Object.assign({}, m, { aq: Math.min(m.aq, 5000), fish: Math.min(m.fish, 100), deco: Math.min(m.deco, 100) });
+        if(e.status !== 403 || (low.aq === m.aq && low.fish === m.fish && low.deco === m.deco)) throw e;
+        m = low; await put(all);
+      }
+    }
     catch(e){
       // 403 = reglerna i Firebase saknar akvariefälten. Ladda då upp resten, så att banlistan fungerar ändå.
       if(e.status !== 403) throw e;
@@ -164,7 +175,7 @@ function lbRender(){
   const m = lbMine(), aqTab = lbTab === 'aq';
   const tankTxt = r => r.fish + (r.fish === 1 ? ' fisk' : ' fiskar') + ' · ' + r.deco + (r.deco === 1 ? ' dekoration' : ' dekorationer');
   $$('.lb-tab').forEach(b => { const on = b.dataset.lbtab === lbTab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-  $('#lbMine').textContent = aqTab ? 'Akvarium: ' + m.aq + ' poäng · ' + tankTxt(m) : 'Bana ' + m.level + ' · ★ ' + m.stars + ' · ' + m.sudoku + ' sudoku';
+  $('#lbMine').textContent = aqTab ? 'Akvarier: ' + m.aq + ' poäng · ' + tankTxt(m) : 'Bana ' + m.level + ' · ★ ' + m.stars + ' · ' + m.sudoku + ' sudoku';
   $('#lbSend').textContent = lb.sent ? 'Uppdatera mitt resultat' : 'Ladda upp mitt resultat';
   $('#lbSend').disabled = lbBusy;
   $('#lbRemove').style.display = lb.sent ? '' : 'none';
@@ -187,7 +198,7 @@ function lbRender(){
     add('lb-dt', lbDate(r.at));
     list.appendChild(el);
   });
-  $('#lbAge').textContent = (aqTab ? 'Varje fisk och dekoration ger poäng. Dyrare ger mer, och varje ny sort ger 50 extra. ' : '') + (rowsAt && rows.length ? 'Listan hämtades ' + new Date(rowsAt).toLocaleString('sv-SE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
+  $('#lbAge').textContent = (aqTab ? 'Fiskar och dekorationer i alla dina akvarier ger poäng. Dyrare ger mer, och varje ny sort i ett akvarium ger 50 extra. ' : '') + (rowsAt && rows.length ? 'Listan hämtades ' + new Date(rowsAt).toLocaleString('sv-SE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
 }
 // Inbjudan i vinstrutan. Visas bara när det finns något nytt att ladda upp och telefonen har internet.
 function lbInvite(){

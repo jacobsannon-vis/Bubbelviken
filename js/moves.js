@@ -487,7 +487,8 @@ function winLevel(movesLeft){
   const prevUnlocked = save.unlocked;
   const nextUnlocked = G.level + 2 > save.unlocked && G.level + 1 < LEVEL_COUNT;
   if(G.level + 2 > save.unlocked) save.unlocked = Math.min(LEVEL_COUNT, G.level + 2);
-  const themeTxt = themeUnlockText(prevUnlocked);
+  const newTank = tankUnlockedSince(prevUnlocked);
+  const themeTxt = newTank ? '🐠 Nytt akvarium: ' + newTank.name + '!' : '';
   const chest = chapChestReady(Math.floor(G.level / CHAPTER)); // alla stjärnor i kapitlet: skatten hämtas på bankartan
   persist(); updateCoins();
   sfx.win(); fxConfetti(); gameBgCheer(3);
@@ -505,7 +506,7 @@ function winLevel(movesLeft){
     (last ? '' : '<button class="btn" data-m="next">Nästa bana</button>') +
     (chest ? '<button class="btn gold" data-m="chest">🎁 Hämta skatten</button>' : '') +
     (save.stars[G.level] < 3 ? '<button class="btn blue" data-m="retry">Spela igen för 3 ★</button>' : '') +
-    '<button class="btn blue" data-m="aq">Till akvariet</button>' +
+    '<button class="btn blue" data-m="aq' + (newTank ? ':' + newTank.id + '">Till nya akvariet' : '">Till akvariet') + '</button>' +
     (chest ? '' : '<button class="btn gray small" data-m="levels">Alla banor</button>') + lbInvite() + '</div>');
   const rw = $('#modal .reward'); if(rw) flyCoins(rw, reward);
 }

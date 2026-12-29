@@ -35,13 +35,13 @@
         <circle cx="140" cy="10" r="4.5" fill="none" stroke="#e6faff" stroke-width="2"/>
       </svg>
       <div class="title" style="font-size:44px">Bubbelviken</div>
-      <div class="subtitle">Matcha, tjäna mynt och inred ditt akvarium</div>
+      <div class="subtitle">Matcha, tjäna mynt och inred dina akvarier</div>
     </div>
     <div style="width:100%">
       <div class="home-actions" style="margin-left:auto;margin-right:auto">
         <button class="btn" id="btnPlay">Spela bana <span id="homeLvl">1</span></button>
         <button class="btn blue" id="btnLevels">Välj bana</button>
-        <button class="btn blue" id="btnAq">Mitt akvarium</button>
+        <button class="btn blue" id="btnAq">Mina akvarier</button>
       </div>
       <div class="home-stats" id="homeStats"></div>
       <div class="home-pills"><button type="button" class="fb-pill" id="btnNews">✨ Nyheter</button><button type="button" class="fb-pill" id="btnFeedback" hidden>💡 <span class="fb-ask">Har du en idé? </span><b>Tyck till!</b></button></div>
@@ -71,7 +71,7 @@
   <!-- AQUARIUM -->
   <section class="screen" id="akvarium">
     <canvas id="aqCanvas"></canvas>
-    <div class="aq-top"><button class="iconbtn" data-go="home" aria-label="Tillbaka">←</button><span class="lvl-head">Mitt akvarium</span><button class="iconbtn" id="btnTheme" aria-label="Välj tema">🎨</button><span class="coins"><span class="coin"></span><span data-coins>0</span></span></div>
+    <div class="aq-top"><button class="iconbtn" data-go="home" aria-label="Tillbaka">←</button><button type="button" class="lvl-head aq-head" id="aqHead"></button><button class="iconbtn" id="btnTheme" aria-label="Dina akvarier">🐠</button><span class="coins"><span class="coin"></span><span data-coins>0</span></span></div>
     <button type="button" class="iconbtn aq-help" id="btnAqHelp" aria-label="Så funkar akvariet">?</button>
     <div class="aq-tip" id="aqTip">Tryck i vattnet för att mata fiskarna</div>
     <button type="button" class="aq-clam" id="aqClam"></button>
@@ -84,6 +84,7 @@
     <div class="tabs"><button class="tab on" data-tab="fish">Fiskar</button><button class="tab" data-tab="deco">Dekorationer</button></div>
     <div class="shop-scroll" id="shopScroll">
       <div class="sudoku-bar" id="shopSudokuBar"></div>
+      <div class="shop-tank" id="shopTank"></div>
       <div class="shop-sale" id="shopSale" hidden></div>
       <div class="shop-list" id="shopList"></div>
     </div>
