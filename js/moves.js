@@ -518,7 +518,7 @@ function loseLevel(){
   modal('<h2>Slut på drag</h2><p>Det fattades ' + left + ' till målet. Skaffa fler drag och fortsätt'+ (cellsWhere(isAlgae).length ? ', så vilar algerna under tiden' : '') + '!</p>' +
     '<div class="goals" id="loseGoals"></div>' +
     movesOptionsHTML() +
-    '<div class="mv-end"><button class="btn small gray" data-m="retry">Börja om, +' + failBonus(G.level) + ' drag</button>' +
+    '<div class="mv-end"><button class="btn small gray" data-m="retry">Spela om, +' + failBonus(G.level) + ' drag</button>' +
     '<button class="btn small gray" data-m="aq">Akvariet</button>' +
     '<button class="btn small gray" data-m="levels">Alla banor</button></div>');
   renderGoals($('#loseGoals'));
