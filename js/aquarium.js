@@ -30,7 +30,7 @@ const DECO = [
   {id:'stjarnsten', name:'Stjärnklippan', price:300, desc:'En klippa där sjöstjärnor vilar.'},
   {id:'fyr', name:'Undervattensfyr', price:560, desc:'En liten fyr med roterande ljus.'},
   {id:'dykartrio', name:'Dykartrion', price:650, desc:'Tre dykare som dansar på botten.', max:1, half:50},
-  // Topplistans regler tillåter högst 5000 akvariepoäng (firestore.rules). Med allt nedan i max blir det cirka 4850, så höj gränsen där innan fler sorter läggs till.
+  // Med allt i max blir det cirka 4850 akvariepoäng, och lbTank (leaderboard.js) klipper vid 5000. Höj gränsen där innan fler sorter läggs till, men först när Jacob har publicerat de höjda reglerna (100000) i Firebase.
   {id:'algras', name:'Ålgräs', price:50, desc:'Kort gräs som vajar i en tät tuva.'},
   {id:'hjarnkorall', name:'Hjärnkorall', price:90, desc:'Rund korall med slingrande fåror.'},
   {id:'kelp', name:'Jättekelp', price:150, desc:'Högt sjögräs med små luftblåsor.', tall:155},
