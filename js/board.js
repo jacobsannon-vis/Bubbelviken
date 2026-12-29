@@ -86,8 +86,25 @@ function renderGoals(target){
   });
 }
 function netGoalSVG(){ return '<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="8" y="8" width="84" height="84" rx="18" fill="#bfe9fb" opacity=".7"/>' + netOverlay() + '</svg>'; }
+// Stjärnorna i dragrutan: vad man får om banan klaras nu. Den stjärna som står på tur töms sakta.
+// Samma räkning som i vinstrutan. När målet är nått står de still, även när Bubbelfesten använder upp dragen.
+function renderHudStars(){
+  if(G.over && goalsDone()) return;
+  const total = getLevel(G.level).moves, left = Math.max(0, G.moves - (G.extra || 0));
+  const n = starsFor(left, total), box = $('#hudStars');
+  const next = n > 1 ? movesForStars(n, total) : 0, top = n === 3 ? total : movesForStars(3, total);
+  [...box.children].forEach((s, i) => {
+    const fill = i >= n ? 0 : i < n - 1 || n === 1 ? 1 : clamp((left - next + 1) / (top - next + 1), 0, 1);
+    s.style.setProperty('--f', (fill <= 0 ? 0 : 20 + fill * 80).toFixed(0) + '%');
+    s.classList.toggle('on', i < n);
+  });
+  box.setAttribute('aria-label', n + ' av 3 stjärnor om du klarar banan nu');
+}
+// Minsta antal drag kvar (utan extra drag) som ger så många stjärnor
+function movesForStars(stars, total){ let k = 0; while(k < total && starsFor(k, total) < stars) k++; return k; }
 function renderHUD(){
   $('#hudMoves').textContent = G.moves;
+  renderHudStars();
   const mb = $('#hudMoves').parentElement;
   const low = G.moves <= 5 && !G.over && !goalsDone();
   mb.classList.toggle('low', low);
@@ -229,12 +246,12 @@ function resumeGame(a){
     return p;
   }));
   G = { uid: Date.now() + Math.random(), level:a.level, board, types, moves:a.moves, goals:a.goals.map(g => ({...g, left: Math.max(0, +g.left||0)})), sand:a.sand.map(r => r.map(v => clamp(+v||0,0,3))), score:+a.score||0, busy:false, over:false, sel:null, combo:0, lastAction: Date.now(), hintShown:false, hits: new Set(), turn: +a.turn||0, urchin: a.urchin || null };
+  G.extra = Math.max(0, +a.extra || 0); G.bought = Math.max(0, +a.bought || 0);
   show('game');
   layoutBoard();
   renderAll();
   renderHUD();
   if(!findHint(G.board)){ shuffleBoard(); renderAll(); }
-  G.extra = Math.max(0, +a.extra || 0); G.bought = Math.max(0, +a.bought || 0);
   G.algIdle = +a.algIdle || 0; G.algRest = +a.algRest || 0; G.failed = !!a.failed || !!a.out; G.sig = a.sig;
   if(goalsDone()) { checkEnd(); }
   else if(a.level >= BALANCE_FROM && a.sig !== levelSig(a.level)) askNewLayout(!!a.out);

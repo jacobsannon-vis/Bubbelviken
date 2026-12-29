@@ -132,8 +132,10 @@ $('#modal').addEventListener('click', e => {
   else if(m === 'sudokuMoves'){ openSudokuForMoves(); }
   else if(m === 'sound'){ setSound(!save.sound); openSettings(); }
   else if(m === 'music'){ save.music = save.music === false; persist(); syncSound(); startMusic(); openSettings(); }
-  else if(m === 'reset'){ modal('<h2>Börja om?</h2><p>Alla mynt, banor, fiskar och dekorationer tas bort.</p><div class="row"><button class="btn" style="background:linear-gradient(180deg,#ff8a80,#e0463a);box-shadow:0 4px 0 #9c241b" data-m="reset2">Ja, börja om</button><button class="btn gray" data-m="close">Avbryt</button></div>'); }
-  else if(m === 'reset2'){ save = defaults(); persist(); updateCoins(); syncSound(); syncSwimmers(); show('home'); toast('Spelet är återställt'); }
+  else if(m === 'reset'){ modal('<h2>Radera hela spelet?</h2><p><b>Allt försvinner:</b> mynt, banor, stjärnor och alla dina akvarier med fiskar och dekorationer. Det går inte att ångra.</p>' +
+    '<p>Vill du bara spela om en bana? Tryck på Avbryt och välj den under Alla banor.</p><div class="row"><button class="btn" data-m="close">Avbryt</button><button class="btn blue" data-m="fileSave">💾 Spara till fil först</button><button class="btn danger" data-m="reset2">Ja, radera allt</button></div>'); }
+  // G = null: annars sparas banan man höll på med tillbaka när spelet stängs
+  else if(m === 'reset2'){ G = null; save = defaults(); persist(); updateCoins(); syncSound(); swimmers.length = 0; syncSwimmers(); show('home'); toast('Allt är raderat. Spelet börjar om från början'); }
   else if(m === 'sudokuShop'){ show('shop'); }
   else if(m === 'sudokuAgain'){ sdkNew(); show('sudoku'); sdkRender(); sdkMessage('', false); }
   else if(m === 'close'){}
@@ -199,7 +201,7 @@ function openSettings(){
     '<button class="btn small blue" data-m="import">Ladda spelkod</button>' +
     '<button class="btn blue" data-m="fileSave">💾 Spara framsteg till fil</button>' +
     '<button class="btn blue" data-m="fileLoad">📂 Läs in framsteg från fil</button>' +
-    '<button class="btn gray" data-m="reset">Börja om från början</button>' +
+    '<button class="btn gray" data-m="reset">🗑️ Radera allt och börja om</button>' +
     '<button class="btn" data-m="close">Stäng</button></div>' +
     '<div class="game-url">Spelets adress:<br><b>' + GAME_URL.replace('https://','') + '</b><button type="button" class="btn small blue" id="btnShareUrl">' + (navigator.share ? 'Dela' : 'Kopiera') + '</button></div>' +
     '<div class="pwa-info" id="pwaInfo">Version ' + APP_VERSION + '<br><span id="pwaOffline">Offline: kontrollerar…</span></div>' +

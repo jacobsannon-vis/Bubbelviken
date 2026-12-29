@@ -168,6 +168,8 @@ function showLevelHelp(){
   if(left('sand') != null) html += row(GOAL_HELP.sand, GOAL_HELP.sand.pic(), left('sand'));
   const bits = G.goals.filter(g => g.bit != null);
   if(bits.length) html += row(GOAL_HELP.bit, '<div class="tip-pic">' + bits.map(g => pieceSVG(g.bit, null)).join('') + '</div>');
+  const total = getLevel(G.level).moves, need = n => '<b>' + (movesForStars(n, total) + (G.extra || 0)) + '</b>';
+  html += row({title:'Stjärnor', text:'Spara drag för fler stjärnor. Har du minst ' + need(3) + ' drag kvar när banan är klar får du tre stjärnor, minst ' + need(2) + ' ger två.' + (G.extra ? ' Dina ' + G.extra + ' extra drag är inräknade i siffrorna.' : '')}, '<div class="tip-pic help-stars">★★★</div>');
   $('#toast').classList.remove('show');
   modal('<h2>Så klarar du banan</h2><div class="help-list">' + html + '</div><div class="row"><button class="btn" data-m="close">Spela vidare</button></div>');
   $('#modal').scrollTop = 0;

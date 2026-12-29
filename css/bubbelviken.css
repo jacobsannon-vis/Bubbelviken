@@ -820,3 +820,11 @@ html.typing,html.typing body{-webkit-user-select:auto;user-select:auto;-webkit-t
 #homeStats{white-space:pre-line}
 @media (orientation: portrait){.aq-top .aq-head{font-size:17px}}
 @media (max-width: 374px){#btnTheme{display:none}.aq-top .aq-head{font-size:16px}.aq-head small{font-size:12px}} /* smal skärm: namnet öppnar samma ruta */
+
+/* v3.17: stjärnor i dragrutan som töms när dragen går åt, och röd knapp för att radera allt */
+.hud-stars{display:flex;justify-content:center;gap:1px;font-size:17px;line-height:1;margin-top:1px}
+.hud-stars i{font-style:normal;color:transparent;background:linear-gradient(90deg,#f5a800 var(--f,100%),#c3d3de var(--f,100%));-webkit-background-clip:text;background-clip:text}
+#game .hud-moves{font-size:28px;line-height:1}
+.btn.danger{background:linear-gradient(180deg,#ff8a80,#e0463a);box-shadow:0 4px 0 #9c241b}
+.help-stars{color:#f5a800;font-size:22px;letter-spacing:-1px}
+.mv-end{flex-wrap:wrap} /* knapparna i Slut på drag bryts till två rader i stället för att klippas */
