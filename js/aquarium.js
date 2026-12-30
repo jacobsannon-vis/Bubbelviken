@@ -15,6 +15,10 @@ const FISH = [
   {id:'parlemor', name:'Pärlemor', price:680, desc:'Skimrar i rosa och vitt.', body:'#f4e8ff', belly:'#ffffff', fin:'#ff9fd0', shape:'fancy', spots:'#ffc6e6'},
   {id:'glodlyktan', name:'Glödlyktan', price:760, desc:'Lyser upp i mörkt vatten.', body:'#1b2a5e', belly:'#33468f', fin:'#0f1a40', shape:'round', spots:'#ffe97a', glow:'#ffe97a'},
   {id:'manfisken', name:'Månfisken', price:900, desc:'Stor, silvrig och lugn.', body:'#c9d6e8', belly:'#f2f6ff', fin:'#8fa6c8', shape:'big', stripes:'#aab8d0'},
+  // Nya djur läggs sist. Byt aldrig id på något som har släppts, för sparningarna pekar på det.
+  {id:'knipsan', name:'Knipsan', price:240, desc:'En krabba som kilar på sanden och vinkar.', body:'#f0604a', belly:'#ffc2a0', fin:'#b83a2c', shape:'crab'},
+  {id:'klockmanet', name:'Klockmaneten', price:340, desc:'Pulserar sakta genom vattnet.', body:'#b9a4ff', belly:'#efe6ff', fin:'#7ff0e0', shape:'jelly'},
+  {id:'blackis', name:'Bläckis', price:640, desc:'Liten bläckfisk med åtta krulliga armar.', body:'#ff8f6b', belly:'#ffd9c2', fin:'#8d4bd6', shape:'octo'},
 ];
 const DECO = [
   {id:'tang', name:'Sjötång', price:40, desc:'Vajar mjukt i vattnet.'},
@@ -30,7 +34,7 @@ const DECO = [
   {id:'stjarnsten', name:'Stjärnklippan', price:300, desc:'En klippa där sjöstjärnor vilar.'},
   {id:'fyr', name:'Undervattensfyr', price:560, desc:'En liten fyr med roterande ljus.'},
   {id:'dykartrio', name:'Dykartrion', price:650, desc:'Tre dykare som dansar på botten.', max:1, half:50},
-  // Ett fullt akvarium ger cirka 4850 akvariepoäng, och alla akvarier läggs ihop. Topplistans regler tillåter högst 100000 (firestore.rules).
+  // Ett fullt akvarium ger cirka 5450 akvariepoäng, och alla akvarier läggs ihop. Topplistans regler tillåter högst 100000 (firestore.rules).
   {id:'algras', name:'Ålgräs', price:50, desc:'Kort gräs som vajar i en tät tuva.'},
   {id:'hjarnkorall', name:'Hjärnkorall', price:90, desc:'Rund korall med slingrande fåror.'},
   {id:'kelp', name:'Jättekelp', price:150, desc:'Högt sjögräs med små luftblåsor.', tall:155},
@@ -210,7 +214,7 @@ function pickFishTarget(s, top, bot){
 function makeSwimmer(def){
   const top = aqH*0.15, bot = sandTop() - 32;
   const dir = Math.random() < .5 ? -1 : 1;
-  const baseSp = def.shape==='big' ? 22 : def.shape==='slim' ? 32 : 26;
+  const baseSp = def.shape==='big' ? 22 : def.shape==='jelly' ? 15 : def.shape==='slim' ? 32 : 26;
   const speed = baseSp + Math.random() * 14;
   const sw = {
     def,
@@ -227,13 +231,88 @@ function makeSwimmer(def){
     bobPhase: Math.random()*6.28,
     tx: null,
     ty: null,
+    rest: 0, wave: 0, // krabbans pauser
     size: (def.shape==='big'? 1.35 : def.shape==='slim'? 0.95 : 1) * (0.9+Math.random()*0.2)
   };
   if(aqW > 0 && aqH > 0) pickFishTarget(sw, top, bot);
   return sw;
 }
 
-function drawFish(c, def, x, y, dir, phase, size, alpha=1, tilt=0){
+// v3.18: djur som inte är fiskar. Ritas framifrån och speglas aldrig. pose = hur högt krabban vinkar (0–1).
+function isCritter(def){ return def.shape === 'crab' || def.shape === 'jelly' || def.shape === 'octo'; }
+function drawCritter(c, def, x, y, phase, size, alpha, tilt, pose){
+  const calm = fxCalm ? 0.35 : 1;
+  c.save();
+  c.translate(x, y); c.scale(size, size); if(tilt) c.rotate(tilt); c.globalAlpha = alpha;
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  const eye = (ex, ey, r) => {
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(ex, ey, r, 0, Math.PI*2); c.fill();
+    c.fillStyle = '#14243c'; c.beginPath(); c.arc(ex, ey + r*0.1, r*0.58, 0, Math.PI*2); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(ex + r*0.22, ey - r*0.2, r*0.22, 0, Math.PI*2); c.fill();
+  };
+  const smile = (my, r) => { c.strokeStyle = 'rgba(80,30,10,.65)'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, my, r, 0.35, Math.PI - 0.35); c.stroke(); };
+  if(def.shape === 'crab'){
+    // ben: tre på varje sida som trippar i otakt
+    c.strokeStyle = def.fin; c.lineWidth = 4;
+    [-1, 1].forEach(s => { for(let i=0;i<3;i++){
+      const st = Math.sin(phase + i*2.1 + (s > 0 ? 0 : 1)) * 3, lift = Math.max(0, Math.cos(phase + i*2.1 + (s > 0 ? 0 : 1))) * 3;
+      c.beginPath(); c.moveTo(s*(12 + i*3), 5); c.lineTo(s*(22 + i*5), 3 + i*2 - lift); c.lineTo(s*(25 + i*4) + st, 16 - lift); c.stroke();
+    } });
+    // klor
+    [-1, 1].forEach(s => {
+      const up = (s > 0 ? pose : pose*0.35), sw = s > 0 ? Math.sin(phase*1.4) * 4 * pose * calm : 0;
+      const cx = s*31 + sw, cy = -5 - up*17;
+      c.strokeStyle = def.fin; c.lineWidth = 5; c.beginPath(); c.moveTo(s*19, 0); c.quadraticCurveTo(s*31, 4 - up*6, cx, cy + 4); c.stroke();
+      c.save(); c.translate(cx, cy); c.rotate(s*0.25);
+      const gap = 0.35 + 0.15*Math.sin(phase*0.9);
+      c.fillStyle = def.body; c.beginPath(); c.moveTo(0, 0); c.arc(0, -4, 9, -Math.PI/2 + gap, Math.PI*1.5 - gap); c.closePath(); c.fill();
+      c.restore();
+    });
+    // ögon på skaft
+    c.strokeStyle = def.body; c.lineWidth = 3.5; c.beginPath(); c.moveTo(-7, -8); c.lineTo(-8, -18); c.moveTo(7, -8); c.lineTo(8, -18); c.stroke();
+    // skal
+    c.fillStyle = def.body; c.beginPath(); c.moveTo(-23, 0); c.bezierCurveTo(-22, -17, 22, -17, 23, 0); c.bezierCurveTo(20, 15, -20, 15, -23, 0); c.fill();
+    c.fillStyle = def.belly; c.beginPath(); c.ellipse(0, 7, 14, 4.5, 0, 0, Math.PI*2); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.28)'; c.beginPath(); c.ellipse(-9, -8, 7, 2.5, -0.3, 0, Math.PI*2); c.fill();
+    c.fillStyle = def.fin; [[-15,-2],[15,-2],[11,-7]].forEach(([a, b]) => { c.beginPath(); c.arc(a, b, 1.6, 0, Math.PI*2); c.fill(); });
+    eye(-8, -20, 5); eye(8, -20, 5); smile(-2, 4);
+  } else if(def.shape === 'jelly'){
+    const sq = Math.sin(phase) * calm, w = 22 - sq*3.5, h = 25 + sq*3; // klockan drar ihop sig och öppnar sig
+    // trådar som släpar efter
+    c.lineWidth = 2; c.strokeStyle = def.fin;
+    for(let i=0;i<6;i++){
+      const tx = (i - 2.5) * w * 0.3;
+      c.beginPath(); c.moveTo(tx, 0);
+      for(let k=1;k<=6;k++) c.lineTo(tx*(1 + k*0.03) + Math.sin(phase*0.8 - k*0.75 + i)*k*0.8*calm - tilt*k*5, k*(5 + (i%2)*1.3));
+      c.stroke();
+    }
+    c.lineWidth = 5; c.strokeStyle = def.belly;
+    [-1, 1].forEach(s => { c.beginPath(); c.moveTo(s*4, 0); c.bezierCurveTo(s*9, 8, s*1 + Math.sin(phase*0.8)*3*calm, 14, s*6 + Math.sin(phase*0.8 - 1.5)*4*calm, 23); c.stroke(); });
+    // klocka med vågig kant
+    const g = c.createLinearGradient(0, -h, 0, 4); g.addColorStop(0, def.belly); g.addColorStop(1, def.body); c.fillStyle = g;
+    c.beginPath(); c.moveTo(-w, 0); c.bezierCurveTo(-w*1.05, -h*1.32, w*1.05, -h*1.32, w, 0);
+    for(let i=0;i<5;i++){ const x0 = w - i*w*0.4; c.quadraticCurveTo(x0 - w*0.2, 6, x0 - w*0.4, 0); }
+    c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.ellipse(-w*0.42, -h*0.72, 5.5, 2.6, -0.6, 0, Math.PI*2); c.fill();
+    c.fillStyle = 'rgba(255,120,160,.4)'; [-12, 12].forEach(a => { c.beginPath(); c.arc(a, -5, 2.6, 0, Math.PI*2); c.fill(); });
+    eye(-6.5, -9, 4.2); eye(6.5, -9, 4.2); smile(-6, 2.8);
+  } else {
+    const sp = 0.5 + 0.5*Math.cos(phase)*calm; // armarna spretar mellan stötarna och samlas i farten
+    const arm = i => { const k = (i - 3.5) / 3.5, bx = k*13, ex = k*(16 + sp*17), ey = 27 - Math.abs(k)*sp*11 + (i%2)*2;
+      const curl = Math.sin(phase + i*1.3)*3*calm, s = k < 0 ? -1 : 1;
+      c.beginPath(); c.moveTo(bx, 2); c.bezierCurveTo(bx*1.1, 14, ex*0.8 + curl, 26, ex, ey); c.quadraticCurveTo(ex + s*5, ey - 3, ex + s*2.5, ey - 7); c.stroke(); };
+    [0,1,2,3,4,5,6,7].sort((a, b) => b%2 - a%2).forEach(i => { c.strokeStyle = i%2 ? def.fin : def.body; c.lineWidth = i%2 ? 5 : 6; arm(i); });
+    c.fillStyle = def.body; c.beginPath(); c.moveTo(-15, 6); c.bezierCurveTo(-15, -2, -24, -8, -21, -19); c.bezierCurveTo(-17, -37, 17, -37, 21, -19); c.bezierCurveTo(24, -8, 15, -2, 15, 6); c.quadraticCurveTo(0, 12, -15, 6); c.fill();
+    c.fillStyle = def.fin; [[-10,-26,2.6],[-3,-29,1.8],[13,-23,2.2]].forEach(([a, b, r]) => { c.beginPath(); c.arc(a, b, r, 0, Math.PI*2); c.fill(); });
+    c.fillStyle = 'rgba(255,255,255,.25)'; c.beginPath(); c.ellipse(6, -27, 7, 2.8, 0.3, 0, Math.PI*2); c.fill();
+    c.fillStyle = 'rgba(255,90,110,.35)'; [-13, 13].forEach(a => { c.beginPath(); c.arc(a, -3, 3, 0, Math.PI*2); c.fill(); });
+    eye(-7.5, -10, 6); eye(7.5, -10, 6); smile(-3, 3.6);
+  }
+  c.restore();
+}
+
+function drawFish(c, def, x, y, dir, phase, size, alpha=1, tilt=0, pose=0){
+  if(isCritter(def)){ drawCritter(c, def, x, y, phase, size, alpha, tilt, pose); return; }
   c.save();
   c.translate(x, y); c.scale(dir * size, size); if(tilt) c.rotate(tilt); c.globalAlpha = alpha;
   if(def.glow){ const gg = c.createRadialGradient(0,0,4,0,0,62); gg.addColorStop(0,'rgba(255,240,140,.35)'); gg.addColorStop(1,'rgba(255,240,140,0)'); c.fillStyle = gg; c.beginPath(); c.arc(0,0,62,0,Math.PI*2); c.fill(); }
@@ -499,6 +578,39 @@ function decoAt(x, y){
   return best;
 }
 
+// Krabban går i sidled på sanden, stannar ibland och vinkar. Mat hämtar den när den nästan nått botten.
+function walkCrab(s, dt, st, sc){
+  s.y = st + 4;
+  let food = null, bd = 1e9;
+  bits.forEach(b => { const d = Math.abs(b.x - s.x); if(b.y > st - 110 && b.y <= st + 6 && d < 220 && d < bd){ bd = d; food = b; } });
+  let want = 0;
+  if(food){
+    s.rest = 0;
+    if(bd > 6) want = Math.sign(food.x - s.x) * s.speed * 2.4;
+    if(bd < 26 && food.y > s.y - 26) eatBit(s, food);
+  } else if(s.rest > 0){
+    s.rest -= dt;
+    if(s.rest <= 0) s.tx = 40 + Math.random() * Math.max(1, aqW - 80);
+  } else {
+    if(s.tx == null || s.tx > aqW - 30) s.tx = 40 + Math.random() * Math.max(1, aqW - 80);
+    if(Math.abs(s.tx - s.x) < 8) s.rest = 1.5 + Math.random() * 3.5;
+    else want = Math.sign(s.tx - s.x) * s.speed;
+  }
+  s.vx += (want - s.vx) * Math.min(1, dt * 6); s.vy = 0;
+  s.x = clamp(s.x + s.vx * dt, 34, Math.max(34, aqW - 34));
+  s.wave += ((s.rest > 0 ? 1 : 0) - s.wave) * Math.min(1, dt * 4);
+  s.phase += dt * (s.rest > 0 ? 4 : 2 + Math.abs(s.vx) * 0.32);
+  drawFish(ctx, s.def, s.x, s.y, 1, s.phase, s.size * sc, 1, 0, s.wave);
+}
+function eatBit(s, b){
+  const bi = bits.indexOf(b);
+  if(bi >= 0) bits.splice(bi, 1);
+  sfx.blub();
+  if(typeof feedReward === 'function') feedReward(s.x, s.y - 18);
+  const mouth = isCritter(s.def) ? 0 : s.dir*26;
+  for(let k=0;k<3;k++) bubbles.push({x:s.x + mouth, y:s.y-6, r:2+Math.random()*3, v:28+Math.random()*22, w:Math.random()*6.28});
+}
+
 function aqFrame(ts){
   if(!aqRunning) return;
   aqRaf = requestAnimationFrame(aqFrame);
@@ -649,6 +761,10 @@ function aqDraw(ts){
   const sc = clamp(aqW/390, 0.85, 1.28);
   swimmers.forEach(s => {
     if(s.vx == null){ s.vx = (s.dir||1) * s.speed * 0.7; s.vy = 0; s.facing = s.dir||1; s.tilt = 0; s.turnCd = 0; s.bobPhase = s.phase; }
+    if(s.def.shape === 'crab'){ walkCrab(s, dt, st, sc); return; }
+    const critter = isCritter(s.def);
+    // maneten och bläckfisken tar sig fram i stötar: fart när kroppen drar ihop sig, sedan glid
+    const push = s.def.shape === 'jelly' ? 0.45 + 1.1 * Math.max(0, Math.sin(s.phase)) : s.def.shape === 'octo' ? 0.3 + 1.9 * Math.pow(Math.max(0, -Math.cos(s.phase)), 3) : 1;
     if(s.turnCd > 0) s.turnCd -= dt;
 
     // Leta närmaste matsmula
@@ -664,16 +780,12 @@ function aqDraw(ts){
       const dx = target.x - s.x, dy = target.y - s.y;
       const inv = bd > 1 ? 1 / bd : 0;
       const approach = bd < 40 ? clamp(0.45 + bd / 75, 0.45, 1) : 1;
-      const sp = s.speed * 2.1 * approach;
+      const sp = s.speed * 2.1 * approach * (critter ? 0.5 + push * 0.5 : 1);
       const steer = Math.min(1, dt * 4.2);
       s.vx += (dx * inv * sp - s.vx) * steer;
       s.vy += (dy * inv * sp - s.vy) * steer;
       if(bd < 24){
-        const bi = bits.indexOf(target);
-        if(bi >= 0) bits.splice(bi, 1);
-        sfx.blub();
-        if(typeof feedReward === 'function') feedReward(s.x, s.y - 18);
-        for(let k=0;k<3;k++) bubbles.push({x:s.x + s.dir*26, y:s.y-6, r:2+Math.random()*3, v:28+Math.random()*22, w:Math.random()*6.28});
+        eatBit(s, target);
         pickFishTarget(s, top, bot);
       }
     } else {
@@ -682,7 +794,7 @@ function aqDraw(ts){
       }
       const dx = s.tx - s.x, dy = s.ty - s.y;
       const dist = Math.hypot(dx, dy) || 1;
-      const cruise = s.speed * clamp(0.55 + dist / 140, 0.6, 1.05);
+      const cruise = s.speed * clamp(0.55 + dist / 140, 0.6, 1.05) * push;
       const steer = Math.min(1, dt * 2.1);
       s.vx += ((dx / dist) * cruise - s.vx) * steer;
       s.vy += ((dy / dist) * cruise * 0.7 - s.vy) * steer;
@@ -697,6 +809,14 @@ function aqDraw(ts){
     // Uppdatera position med lätt vertikal gungning
     s.x = clamp(s.x + s.vx * dt, 22, Math.max(22, aqW - 22));
     s.y = clamp(s.y + (s.vy + Math.sin(t * 1.6 + s.bobPhase) * 4.5) * dt, top - 6, bot + 6);
+
+    if(critter){
+      if(s.def.shape === 'jelly') s.y = clamp(s.y + (1 - push) * 7 * dt, top - 6, bot + 6); // sjunker sakta mellan pulserna
+      s.tilt += (clamp(s.vx / 60, -0.4, 0.4) - s.tilt) * Math.min(1, dt * 3);
+      s.phase += dt * (s.def.shape === 'jelly' ? 2.6 : 3);
+      drawFish(ctx, s.def, s.x, s.y, 1, s.phase, s.size * sc, 1, s.tilt);
+      return;
+    }
 
     // Hysteres + mjuk vändning så fisken aldrig fladdrar fram och tillbaka
     if(s.turnCd <= 0){

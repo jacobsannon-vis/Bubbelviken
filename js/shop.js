@@ -16,7 +16,8 @@ function fishPreview(def){
   cv.width = 84*s; cv.height = 60*s; cv.style.width='84px'; cv.style.height='60px';
   const c = cv.getContext('2d'); c.setTransform(s,0,0,s,0,0);
   const size = def.shape==='big' ? 0.72 : def.shape==='fancy' ? 0.7 : 0.85;
-  drawFish(c, def, 40, 30, 1, 0.8, size*1.05);
+  if(isCritter(def)) drawFish(c, def, 42, def.shape === 'crab' ? 35 : def.shape === 'jelly' ? 26 : 31, 1, 0.8, def.shape === 'crab' ? 0.95 : 0.8);
+  else drawFish(c, def, 40, 30, 1, 0.8, size*1.05);
   return cv;
 }
 function decoPreview(id){

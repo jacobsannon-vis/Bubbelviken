@@ -16,7 +16,7 @@ function gbResize(){
 }
 function gbPickFish(){
   gbFish.length = 0;
-  const owned = FISH.filter(f => ownedOf('fish', f) > stashedOf('fish', f));
+  const owned = FISH.filter(f => f.shape !== 'crab' && ownedOf('fish', f) > stashedOf('fish', f)); // krabban går på botten och hör inte hemma här
   const list = owned.length ? owned : [FISH[0]];
   // de dyraste först, högst fem
   list.sort((a, b) => b.price - a.price).slice(0, 5).forEach((def, i) => {
@@ -66,7 +66,8 @@ function gbFrame(ts){
       if(f.jumpDelay > 0) f.jumpDelay -= dt;
       else { f.jump = Math.max(0, f.jump - dt*1.4); const k = 1 - f.jump; jy = -Math.sin(k*Math.PI) * 60; tilt = -Math.cos(k*Math.PI) * 0.6; }
     }
-    f.ph += dt * (3 + boost*2);
+    f.ph += dt * (isCritter(f.def) ? 1.6 + boost : 3 + boost*2);
+    if(isCritter(f.def) && !(f.jump > 0)) tilt = f.dir * 0.2;
     drawFish(gbc, f.def, f.x, f.y + Math.sin(gbT*0.9 + f.ph*0.2)*8 + jy, f.dir, f.ph, f.size, 0.6, tilt);
   });
 }
