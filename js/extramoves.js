@@ -33,7 +33,7 @@ function movesOptionsHTML(){
 }
 function openMovesPanel(){
   if(!G || G.busy || G.over) return;
-  if(G.hammerMode) setHammerMode(false);
+  leaveBoosterMode();
   clearSel();
   modal('<h2>Fler drag</h2><p>Du har <b>' + G.moves + ' drag</b> kvar på banan.</p>' + movesOptionsHTML() +
     '<div class="mv-end"><button class="btn" data-m="close">Spela vidare</button></div>');

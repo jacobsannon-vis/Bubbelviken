@@ -3,6 +3,8 @@
 
 function rwEnsure(){
   if(!save.boosters || typeof save.boosters !== 'object') save.boosters = {hammer: 1, moves5: 1};
+  if(save.boosters.swirl == null) save.boosters.swirl = 1; // v3.19: alla får en strömvirvel att prova, även i äldre sparningar
+  save.boosters.swirl = Math.max(0, Math.floor(+save.boosters.swirl || 0));
   save.boosters.hammer = Math.max(0, Math.floor(+save.boosters.hammer || 0));
   save.boosters.moves5 = Math.max(0, Math.floor(+save.boosters.moves5 || 0));
   if(!save.gift || typeof save.gift !== 'object') save.gift = {day: '', streak: 0};
@@ -65,12 +67,13 @@ function feedReward(x, y){
 
 /* ---------------- Daglig gåva (7 dagar i rad) ---------------- */
 const GIFTS = [
-  {coins: 20}, {coins: 30}, {hammer: 1}, {coins: 50}, {moves5: 1}, {coins: 80}, {coins: 120, hammer: 1, moves5: 1}
+  {coins: 20}, {coins: 30}, {hammer: 1}, {coins: 50}, {moves5: 1}, {coins: 80, swirl: 1}, {coins: 120, hammer: 1, moves5: 1}
 ];
 function giftLabel(g){
   const p = [];
   if(g.coins) p.push('<span class="coin sm"></span>' + g.coins);
   if(g.hammer) p.push('🔨' + (g.hammer > 1 ? '×' + g.hammer : ''));
+  if(g.swirl) p.push('🌀');
   if(g.moves5) p.push('+5 drag');
   return p.join(' ');
 }
@@ -100,14 +103,15 @@ function claimDailyGift(){
   save.gift = {day: today, streak};
   if(g.coins) save.coins += g.coins;
   if(g.hammer) save.boosters.hammer += g.hammer;
+  if(g.swirl) save.boosters.swirl += g.swirl;
   if(g.moves5) save.boosters.moves5 += g.moves5;
   persist(); updateCoins(); sfx.win();
-  toast('Du fick ' + [g.coins ? g.coins + ' mynt' : '', g.hammer ? 'en hammare' : '', g.moves5 ? '+5 drag (finns under brädet)' : ''].filter(Boolean).join(', ') + '!');
+  toast('Du fick ' + [g.coins ? g.coins + ' mynt' : '', g.hammer ? 'en hammare' : '', g.swirl ? 'en strömvirvel 🌀' : '', g.moves5 ? '+5 drag (finns under brädet)' : ''].filter(Boolean).join(', ') + '!');
   if(current === 'home') renderHome();
 }
 
 /* ---------------- Kapitelskatten: alla stjärnor på alla banor i ett kapitel (v3.13) ---------------- */
-const CHAP_CHEST = {coins: 300, hammer: 1, moves5: 1};
+const CHAP_CHEST = {coins: 300, hammer: 1, moves5: 1, swirl: 1};
 function chapClaims(){
   if(!save.chapChest || typeof save.chapChest !== 'object' || Array.isArray(save.chapChest)) save.chapChest = {};
   return save.chapChest;
@@ -131,10 +135,10 @@ function claimChapChest(ch){
   if(!chapChestReady(ch)) return;
   rwEnsure();
   chapClaims()[ch] = 1;
-  save.coins += CHAP_CHEST.coins; save.boosters.hammer += CHAP_CHEST.hammer; save.boosters.moves5 += CHAP_CHEST.moves5;
+  save.coins += CHAP_CHEST.coins; save.boosters.hammer += CHAP_CHEST.hammer; save.boosters.moves5 += CHAP_CHEST.moves5; save.boosters.swirl += CHAP_CHEST.swirl;
   persist(); updateCoins(); sfx.win(); fxConfetti();
   modal('<h2>Skatten är din! 🎁</h2><p>Du har alla stjärnor i <b>' + chapterName(ch) + '</b>.</p>' +
-    '<div class="reward"><span class="coin"></span>+' + CHAP_CHEST.coins + ' mynt</div><div class="reward" style="font-size:18px">🔨 +1 hammare och +5 drag</div>' +
+    '<div class="reward"><span class="coin"></span>+' + CHAP_CHEST.coins + ' mynt</div><div class="reward" style="font-size:18px">🔨 +1 hammare, 🌀 +1 strömvirvel och +5 drag</div>' +
     '<div class="row"><button class="btn chest-ok" data-m="close">Härligt!</button></div>');
   renderLevels();
 }
@@ -154,10 +158,13 @@ function renderBoosters(){
   renderMovesBtn();
   boardEl.classList.toggle('hammer-mode', !!(G && G.hammerMode));
   const b = $('#btnHammer'); if(b){ b.classList.toggle('empty', save.boosters.hammer <= 0); b.classList.toggle('on', !!(G && G.hammerMode)); }
+  $('#swirlN').textContent = save.boosters.swirl;
+  boardEl.classList.toggle('swirl-mode', !!(G && G.swirlMode));
+  $('#btnSwirl').classList.toggle('empty', save.boosters.swirl <= 0); $('#btnSwirl').classList.toggle('on', !!(G && G.swirlMode));
 }
 function setHammerMode(on){
   if(!G) return;
-  G.hammerMode = on;
+  G.hammerMode = on; if(on) G.swirlMode = false;
   boardEl.classList.toggle('hammer-mode', on);
   if(on) banner('Tryck på en ruta', 1000);
   renderBoosters();
@@ -169,6 +176,71 @@ $('#btnHammer').addEventListener('click', () => {
   if(save.boosters.hammer <= 0){ toast('Du har ingen hammare. Du får fler från dagens gåva och var femte bana.'); return; }
   clearSel(); setHammerMode(true);
 });
+// Strömvirveln (v3.19): byter plats på två pjäser bredvid varandra, även utan matchning, och kostar inget drag.
+function setSwirlMode(on){
+  if(!G) return;
+  clearSel();
+  G.swirlMode = on; if(on) G.hammerMode = false;
+  if(on) banner('Byt två pjäser', 1000);
+  renderBoosters();
+}
+// Hammaren och virveln är aldrig på samtidigt. Avbryter den som är på, utan att den förbrukas.
+function leaveBoosterMode(){
+  if(!G) return;
+  if(G.hammerMode) setHammerMode(false);
+  if(G.swirlMode) setSwirlMode(false);
+}
+$('#btnSwirl').addEventListener('click', () => {
+  rwEnsure();
+  if(!G || G.busy || G.over) return;
+  if(G.swirlMode){ setSwirlMode(false); return; }
+  if(save.boosters.swirl <= 0){ toast('Du har ingen strömvirvel. Du får fler av dagens gåva dag 6 och var tionde bana.'); return; }
+  clearHint(); G.lastAction = Date.now();
+  if(!save.seenTips) save.seenTips = {};
+  if(save.seenTips.virvel){ setSwirlMode(true); return; }
+  save.seenTips.virvel = 1; persist(); leaveBoosterMode();
+  modal('<h2>Strömvirveln 🌀</h2>' + demoPic([dmP(2), dmP(4), dmP(0,'dm-down'), dmP(5), dmP(1), dmP(3,'dm-up')]) +
+    '<p>Byt plats på <b>två pjäser bredvid varandra</b>, även om det inte blir en matchning. Det kostar <b>inget drag</b>.</p><p>Ångrar du dig trycker du på 🌀 igen.</p>' +
+    '<div class="row"><button class="btn" data-m="close">Uppfattat!</button></div>');
+  $('#modal [data-m="close"]').addEventListener('click', () => setTimeout(() => { if(G && !G.busy && !G.over) setSwirlMode(true); }, 60));
+});
+// Varför en pjäs inte kan bytas med virveln, eller tom text om det går
+function swirlBlocked(p){
+  if(isChest(p)) return 'Kistan är för tung för virveln. Ta bort pjäserna under den.';
+  if(!p || isFixed(p)) return 'Den sitter fast. Välj en annan pjäs.';
+  return '';
+}
+const isPower = p => !!p.sp || isBomb(p) || isMine(p);
+async function useSwirl(r1, c1, r2, c2){
+  if(!G || G.busy || G.over || !G.swirlMode || save.boosters.swirl <= 0) return;
+  const game = G, b = game.board, A = b[r1][c1], B = b[r2][c2];
+  const no = swirlBlocked(A) || swirlBlocked(B) ||
+    (isPower(A) && isPower(B) ? 'Byt de två som vanligt, så smäller de ihop!' : '') ||
+    (A.t === B.t && !isPower(A) && !isPower(B) && !A.tick && !B.tick ? 'De är likadana. Välj två olika pjäser.' : '');
+  if(no){ sfx.bad(); toast(no); return; } // inget förbrukas
+  game.busy = true; game.lastAction = Date.now();
+  setSwirlMode(false); clearHint();
+  let done = false;
+  try{
+    sfx.swap(); floatText(r2, c2, '🌀');
+    swapCells(b, r1, c1, r2, c2);
+    pos(els.get(A.id), r2, c2); pos(els.get(B.id), r1, c1);
+    await sleep(190);
+    await settle([r2, c2]);
+    if(G !== game) return;
+    repairBoard();
+    await ensureMoves();
+    done = true;
+  } catch(err){
+    logError(err);
+    try{ if(G === game){ repairBoard(); renderAll(); } }catch(e){}
+  } finally { game.busy = false; game.lastAction = Date.now(); }
+  if(G !== game) return;
+  // Virveln dras av i samma sparning som det färdiga brädet, så att den inte försvinner om appen stängs mitt i.
+  if(done) save.boosters.swirl = Math.max(0, save.boosters.swirl - 1);
+  renderHUD(); saveActiveGame(); checkEnd();
+  if(!G.over) mineTip();
+}
 async function useHammer(r, c){
   if(!G || G.busy || G.over || !G.board[r][c] || isHole(G.board[r][c])) return;
   if(isChest(G.board[r][c])){ toast('Kistan går inte att slå sönder. Ta bort pjäserna under den.'); return; }
@@ -196,7 +268,8 @@ function levelBoosterReward(level, first){
   if(!first || (level + 1) % 5 !== 0) return '';
   const kind = ((level + 1) / 5) % 2 ? 'hammer' : 'moves5';
   save.boosters[kind]++;
-  return kind === 'hammer' ? '🔨 +1 hammare' : '+5 drag. Finns under brädet!';
+  if(kind === 'moves5') save.boosters.swirl++;
+  return kind === 'hammer' ? '🔨 +1 hammare' : '+5 drag och 🌀 +1 strömvirvel. Finns under brädet!';
 }
 $('#btnAqEdit').addEventListener('click', () => {
   setAqEdit(!aqEdit);

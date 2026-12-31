@@ -548,33 +548,35 @@ boardEl.addEventListener('pointerdown', e => {
   e.preventDefault();
   if(G.hammerMode){ touch = null; useHammer(rc[0], rc[1]); return; }
   try{ boardEl.setPointerCapture(e.pointerId); }catch(err){}
-  touch = {r: rc[0], c: rc[1], x: e.clientX, y: e.clientY, moved: false};
+  touch = {r: rc[0], c: rc[1], x: e.clientX, y: e.clientY, moved: false, swirl: !!G.swirlMode};
 });
 boardEl.addEventListener('pointermove', e => {
   if(!touch || touch.moved || !G || G.busy) return;
+  if(touch.swirl !== !!G.swirlMode){ touch = null; return; } // läget ändrades med ett annat finger
   const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
   if(Math.max(Math.abs(dx), Math.abs(dy)) < cell*0.3) return;
   touch.moved = true;
   let r2 = touch.r, c2 = touch.c;
   if(Math.abs(dx) > Math.abs(dy)) c2 += dx > 0 ? 1 : -1; else r2 += dy > 0 ? 1 : -1;
   clearSel();
-  if(inB(r2,c2)) trySwap(touch.r, touch.c, r2, c2);
+  if(inB(r2,c2)) (touch.swirl ? useSwirl : trySwap)(touch.r, touch.c, r2, c2);
 });
 function endTouch(e){
   if(!touch) return;
   const t = touch; touch = null;
-  if(t.moved || !G || G.busy || G.over) return;
+  if(t.moved || !G || G.busy || G.over || t.swirl !== !!G.swirlMode) return;
   // tryck på sprängbomben: den smäller direkt
-  if(isMine(G.board[t.r][t.c])){ detonate(t.r, t.c); return; }
+  if(!t.swirl && isMine(G.board[t.r][t.c])){ detonate(t.r, t.c); return; }
   // tryck: välj eller byt med vald granne
   if(G.sel){
     const [sr, sc] = G.sel;
     if(sr === t.r && sc === t.c){ clearSel(); return; }
-    if(Math.abs(sr - t.r) + Math.abs(sc - t.c) === 1){ const a=[sr,sc]; clearSel(); trySwap(a[0],a[1],t.r,t.c); return; }
+    if(Math.abs(sr - t.r) + Math.abs(sc - t.c) === 1){ const a=[sr,sc]; clearSel(); (t.swirl ? useSwirl : trySwap)(a[0],a[1],t.r,t.c); return; }
     clearSel();
   }
   if(isHole(G.board[t.r][t.c])) return;
-  tapTip(G.board[t.r][t.c]);
+  if(t.swirl){ const no = swirlBlocked(G.board[t.r][t.c]); if(no){ sfx.bad(); toast(no); return; } }
+  else tapTip(G.board[t.r][t.c]);
   G.sel = [t.r, t.c];
   const p = G.board[t.r][t.c]; const el = p && els.get(p.id); if(el) el.classList.add('sel');
   G.lastAction = Date.now();
@@ -588,7 +590,7 @@ $('#btnShuffle').addEventListener('click', async () => {
   // Att blanda om räknas som ett drag (v3.8.2): alger växer och sjöborrar räknar ner
   if(G.moves <= 1){ toast('Att blanda om kostar ett drag, och du har bara ett kvar'); return; }
   const game = G; game.busy = true; game.lastAction = Date.now(); clearSel(); clearHint();
-  if(game.hammerMode) setHammerMode(false);
+  leaveBoosterMode();
   try{
     game.moves--; floatText(3, 3.5, '−1 drag');
     shuffleBoard(); renderAll(); sfx.swap(); renderHUD();
