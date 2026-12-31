@@ -160,7 +160,7 @@ function levelIntro(L){
 // Hjälp för banan som spelas: ett stycke per mål och hinder som finns kvar.
 function showLevelHelp(){
   if(!G || G.over) return;
-  if(G.hammerMode) setHammerMode(false);
+  leaveBoosterMode();
   const left = k => { const g = G.goals.find(g => g[k]); return g ? g.left : null; };
   const row = (h, pic, n) => '<div class="help-row">' + pic + '<div><b class="help-t">' + h.title + (n != null ? ' <span>' + (n > 0 ? n + ' kvar' : 'klart ✓') + '</span>' : '') + '</b><p>' + h.text + '</p></div></div>';
   let html = '';
