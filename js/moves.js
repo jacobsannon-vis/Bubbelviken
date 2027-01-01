@@ -472,15 +472,19 @@ function comboFlash(rows, cols){
   cols.forEach(c => { if(c>=0 && c<COLS) mk({left:(c*cell)+'px', top:'0px', width:cell+'px', height:(ROWS*cell)+'px'}); });
 }
 
+const STAR_COINS = [0, 10, 15]; // mynt för första, andra och tredje stjärnan (förstavinsten täcker den första)
+// Engångsbonus för stjärnor som är nya på banan: bara de över det tidigare rekordet, så den kan inte samlas om och om igen
+function starBonus(old, stars, tier){ let n = 0; for(let i=old;i<stars;i++) n += Math.round(STAR_COINS[i] * [1, 1.5, 2][tier]); return n; }
 function winLevel(movesLeft){
   clearActiveGame();
   const L = getLevel(G.level);
   if(movesLeft == null) movesLeft = G.moves;
-  const first = !(save.stars[G.level] > 0);
+  const oldStars = save.stars[G.level] || 0, first = !(oldStars > 0);
   const stars = starsFor(Math.max(0, movesLeft - (G.extra || 0)), L.moves); // extra drag ger inga extra stjärnor
   const tier = levelTier(G.level);
   const reward = Math.round((first ? 50 + Math.min(G.level, 40)*5 : 15) * [1, 1.5, 2][tier]) + movesLeft*2;
-  save.coins += reward;
+  const bonus = starBonus(oldStars, stars, tier);
+  save.coins += reward + bonus;
   if(save.fails) delete save.fails[G.level];
   save.stars[G.level] = Math.max(save.stars[G.level]||0, stars);
   const boosterTxt = levelBoosterReward(G.level, first);
@@ -497,18 +501,19 @@ function winLevel(movesLeft){
     '<div class="stars">' + [0,1,2].map(i => '<span class="' + (i < stars ? 'st-on' : 'st-off') + '" style="animation-delay:' + (0.25 + i*0.3) + 's">★</span>').join('') + '</div>' +
     '<p>' + G.score + ' poäng · ' + movesLeft + ' drag kvar</p>' +
     '<div class="reward"><span class="coin"></span>+' + reward + ' mynt</div>' +
-    (boosterTxt ? '<div class="reward">' + boosterTxt + '</div>' : '') +
+    (bonus ? '<div class="reward" style="font-size:18px">⭐ ' + (stars - Math.max(1, oldStars) > 1 ? 'Nya stjärnor' : 'Ny stjärna') + '! +' + bonus + ' mynt</div>' : '') +
+    (boosterTxt ? '<div class="reward" style="font-size:18px">' + boosterTxt + '</div>' : '') +
     (themeTxt ? '<div class="reward" style="font-size:18px">' + themeTxt + '</div>' : '') +
     (chest ? '<div class="reward" style="font-size:18px">🎁 Du har alla stjärnor i kapitlet!</div>' : '') +
-    (first ? '' : '<p style="font-size:13px;opacity:.7">Du har klarat banan förut, därför blir belöningen mindre.</p>') +
+    (first || bonus ? '' : '<p style="font-size:13px;opacity:.7">Du har klarat banan förut, därför blir belöningen mindre.</p>') +
     (nextUnlocked ? '<p>Bana ' + (G.level+2) + ' är upplåst!</p>' : '') +
     '<div class="row">' +
     (last ? '' : '<button class="btn" data-m="next">Nästa bana</button>') +
     (chest ? '<button class="btn gold" data-m="chest">🎁 Hämta skatten</button>' : '') +
-    (save.stars[G.level] < 3 ? '<button class="btn blue" data-m="retry">Spela igen för 3 ★</button>' : '') +
+    (save.stars[G.level] < 3 ? '<button class="btn blue" data-m="retry">Spela igen för 3 ★ <span style="white-space:nowrap"><span class="coin"></span>+' + starBonus(save.stars[G.level], 3, tier) + '</span></button>' : '') +
     '<button class="btn blue" data-m="aq' + (newTank ? ':' + newTank.id + '">Till nya akvariet' : '">Till akvariet') + '</button>' +
     (chest ? '' : '<button class="btn gray small" data-m="levels">Alla banor</button>') + lbInvite() + '</div>');
-  const rw = $('#modal .reward'); if(rw) flyCoins(rw, reward);
+  const rw = $('#modal .reward'); if(rw) flyCoins(rw, reward + bonus);
 }
 function loseLevel(){
   G.over = true; G.out = true; countFail();
